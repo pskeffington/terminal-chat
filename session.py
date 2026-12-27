@@ -29,13 +29,20 @@ def write(fd, data):
 
 
 def lines(buf, data, limit):
-    buf.extend(data)
-    while b"\n" in buf:
-        line, _, tail = buf.partition(b"\n")
-        if len(line) > limit:
-            raise ValueError("Line too long")
-        buf[:] = tail
-        yield bytes(line)
+    # rfind indexes the complete prefix. split scans it in C without
+    # repeatedly moving the remainder. Only the partial suffix survives.
+    end = data.rfind(b"\n")
+    if end < 0:
+        buf.extend(data)
+    else:
+        frames = data[:end].split(b"\n")
+        if buf:
+            frames[0] = bytes(buf) + frames[0]
+        buf[:] = data[end + 1:]
+        for frame in frames:
+            if len(frame) > limit:
+                raise ValueError("Line too long")
+            yield frame
     if len(buf) > limit:
         raise ValueError("Line too long")
 
@@ -137,7 +144,8 @@ def session(reader, writer, machine=False):
                     continue
                 elif line.startswith(b"//"):
                     line = line[1:]
-                line.decode()
+                if not machine:
+                    line.decode()
                 if sent == acked:
                     deadline = time.monotonic() + TIMEOUT
                 send(b"M " + line)

@@ -140,3 +140,20 @@ class ChatTest(unittest.TestCase):
         self.assertEqual(json.loads(self.read(peer))["event"], "delivered")
         for proc in (host, peer, bridge):
             self.assertEqual(proc.wait(4), 0)
+
+    def test_boundaries(self):
+        buf = bytearray()
+        raw = "€".encode()
+        self.assertEqual(list(session.lines(buf, raw[:1], 3)), [])
+        self.assertEqual(list(session.lines(buf, raw[1:] + b"\n\nx\ny", 3)),
+                         [raw, b"", b"x"])
+        self.assertEqual(buf, b"y")
+        with self.assertRaises(ValueError):
+            list(session.lines(buf, b"123\n", 3))
+
+    def test_malformed_utf8(self):
+        proc = subprocess.run([sys.executable, "-c",
+                               "import session; session.session(0,1,True)"],
+                              input=session.HELLO + b"\nM \xff\n", capture_output=True, timeout=4)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn(b"UnicodeDecodeError", proc.stderr)
