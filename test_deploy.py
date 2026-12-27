@@ -36,3 +36,28 @@ class Install(unittest.TestCase):
         self.bin.write_text("other")
         self.call(sys.executable, "-I", "deploy.py", "install", ok=False)
         self.assertEqual(self.bin.read_text(), "other")
+
+    def test_signed_update(self):
+        import zipfile
+        import deploy
+        self.call(sys.executable, "-I", "deploy.py", "install")
+        signer = self.home/"signer"
+        self.call("ssh-keygen", "-q", "-N", "", "-t", "ed25519", "-f", signer)
+        (self.state/"release.pub").write_text(" ".join(
+            signer.with_suffix(".pub").read_text().split()[:2]))
+        package = self.home/"update.zip"
+        with zipfile.ZipFile(package, "w") as z:
+            for name in deploy.FILES:
+                z.writestr(name, b"9.9.9" if name == "VERSION" else Path(name).read_bytes())
+        self.call(self.bin, "update", package, ok=False)
+        self.call("ssh-keygen", "-Y", "sign", "-n", "terminal-chat-release",
+                  "-f", signer, package)
+        self.call(self.bin, "update", package)
+        self.assertIn(b"9.9.9", self.call(self.bin, "status"))
+        self.call(self.bin, "update", package, ok=False)
+        self.call(self.bin, "update", "--rollback")
+        self.assertNotIn(b"9.9.9", self.call(self.bin, "status"))
+        package.write_bytes(b"tampered")
+        self.call(self.bin, "update", package, ok=False)
+        self.call(self.bin, "uninstall", "--purge-credentials")
+        self.assertFalse((self.state/"identity").exists())

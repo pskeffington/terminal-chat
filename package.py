@@ -16,7 +16,7 @@ from deploy import FILES
 version = Path("VERSION").read_text().strip()
 prefix = "terminal-chat-" + version
 out = Path("dist")
-payload = FILES + ("install.sh", "Terminal-Chat.desktop")
+payload = FILES + ("install.sh", "Terminal-Chat.desktop") + (("release.pub",) if Path("release.pub").is_file() else ())
 
 
 def archive(entries):
@@ -70,8 +70,8 @@ def mac():
 set root to POSIX path of (path to me)
 set target to (POSIX path of (path to home folder)) & "Applications/Terminal Chat.app"
 set launcher to (POSIX path of (path to home folder)) & ".local/bin/termchat"
-if root is not target & "/" then
-    do shell script "mkdir -p ~/Applications && test ! -e " & quoted form of target & " && ditto " & quoted form of root & " " & quoted form of target
+if root is not (target & "/") then
+    do shell script "mkdir -p ~/Applications && if test ! -e " & quoted form of target & "; then ditto " & quoted form of root & " " & quoted form of target & "; fi"
 end if
 set installer to target & "/Contents/Resources/client/install.sh"
 tell application "Terminal"

@@ -9,6 +9,7 @@ import deploy
 import chat
 import pairing
 import access
+import services
 import subprocess
 
 
@@ -46,6 +47,13 @@ def pair(args):
 
 def main():
     args = sys.argv[1:]
+    if not args:
+        import interface
+        return interface.launch()
+    if args[0] == "service" and len(args) in (2, 3):
+        return services.configure(*args[1:])
+    if args[0] == "run-dot" and len(args) == 2:
+        return services.run_dot(args[1])
     if len(args) == 2 and args[0] == "gate":
         access.gate(args[1])
         return
@@ -69,6 +77,10 @@ def main():
         access.rotate()
     elif args in (["status"], ["doctor"]):
         status()
+        if args == ["doctor"]:
+            print("System SSH active:", services.available())
+            print("Startup service:", services.unit().exists())
+            print("Verified update key:", (deploy.STATE/"release.pub").is_file())
     elif args and args[0] == "pair":
         pair(args[1:])
     elif args == ["devices"]:
@@ -82,6 +94,7 @@ def main():
     elif len(args) == 2 and args[0] == "update":
         deploy.update(args[1])
     elif args in (["uninstall"], ["uninstall", "--purge-credentials"]):
+        services.configure("off")
         access.disable()
         deploy.uninstall(len(args) == 2)
     else:

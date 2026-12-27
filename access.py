@@ -212,6 +212,8 @@ def host(machine=False):
                     if key not in pairing.load()["peers"]:
                         continue
                     conn.setblocking(True)
+                    if machine and os.environ.get("TERMCHAT_UI") == "1":
+                        chat.event(True, "authenticated", device=key)
                     if not machine:
                         print("Authenticated", key, flush=True)
                     session(conn.fileno(), conn.fileno(), machine)

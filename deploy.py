@@ -100,6 +100,15 @@ def install(source=SOURCE):
     for launcher in launchers():
         managed(launcher)
     identity()
+    if (source/"release.pub").is_file():
+        pin = (source/"release.pub").read_text().strip()
+        if not re.fullmatch(r"ssh-ed25519 [A-Za-z0-9+/=]+", pin):
+            raise ValueError("Invalid release public key")
+        installed = STATE/"release.pub"
+        if installed.exists() and installed.read_text().strip() != pin:
+            raise ValueError("Release signer changed")
+        if not installed.exists():
+            atomic(installed, (pin+"\n").encode())
     version = (source / "VERSION").read_text().strip()
     if not re.fullmatch(r"\d+\.\d+\.\d+(?:-rc\d+)?", version):
         raise ValueError("Invalid version")
@@ -115,6 +124,8 @@ def install(source=SOURCE):
     if target.is_symlink() or any((target / n).is_symlink() or
                                   (target / n).read_bytes() != b for n, b in files.items()):
         raise ValueError("Existing version has been modified")
+    if CURRENT.is_symlink() and CURRENT.resolve() != target and source == SOURCE:
+        raise ValueError("Use a signed update to replace an existing install")
     health(target)
     if CURRENT.exists() and CURRENT.resolve() != target:
         link(PREVIOUS, CURRENT.resolve())

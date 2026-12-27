@@ -48,3 +48,34 @@ jobs:
       - run: |
           sudo install -d -m 0755 /run/sshd
           python3 ssh_integration.py
+  installers:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - name: Build installers
+        run: python package.py
+      - name: Inspect ARM64 package and desktop
+        if: runner.os == 'Linux'
+        run: |
+          dpkg-deb --info dist/*.deb
+          test "$(dpkg-deb --field dist/*.deb Architecture)" = arm64
+          dpkg-deb --extract dist/*.deb "$RUNNER_TEMP/deb"
+          test -x "$RUNNER_TEMP/deb/usr/bin/termchat"
+          tar -tzf dist/*.tar.gz
+          python -m unittest -v test_deploy test_endpoints test_access test_pairing
+      - name: Headless Tk navigation
+        if: matrix.os == 'ubuntu-24.04'
+        run: xvfb-run -a python ui_smoke.py
+      - name: Check disk image
+        if: runner.os == 'macOS'
+        run: hdiutil verify dist/*.dmg

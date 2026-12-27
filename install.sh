@@ -1,7 +1,8 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
-export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+if [ "$(id -u)" = 0 ]; then echo "Install as your desktop user, not root."; exit 1; fi
 gui=0
 if [ "${1:-}" = --launch ]; then gui=1; shift; fi
 ask() {
@@ -30,16 +31,25 @@ case "$(uname -s):$(uname -m)" in
     ;;
   Darwin:arm64)
     if ! python3 -c 'import tkinter,sys;sys.exit(sys.version_info<(3,9))' 2>/dev/null; then
-        if ! command -v brew >/dev/null; then
-            echo "Install a signed Python 3 universal2 installer from python.org, then reopen."
-            open https://www.python.org/downloads/macos/
-            exit 1
-        fi
-        ask "Install Homebrew Python, Tk and QR tools?" || exit 1
-        brew install python python-tk qrencode zbar
+        ask "Download and install the signed Python Software Foundation Python 3.15.3 package with Tk?" || exit 1
+        work=$(mktemp -d)
+        pkg=$work/python.pkg
+        curl --proto '=https' --fail --silent --show-error -o "$pkg" https://www.python.org/ftp/python/3.15.3/python-3.15.3-macos11.pkg
+        pkgutil --check-signature "$pkg" | grep -F 'Developer ID Installer: Python Software Foundation (BMM5U3QVKW)' >/dev/null
+        spctl -a -t install "$pkg"
+        sudo /usr/sbin/installer -pkg "$pkg" -target /
+        export PATH="/Library/Frameworks/Python.framework/Versions/3.15/bin:$PATH"
+        rm -f "$pkg"
+        rmdir "$work"
     fi
     ;;
   *) echo "Unsupported OS or CPU"; exit 1;;
 esac
+if [ "$gui" = 1 ]; then
+    if ! python3 -I -c 'import tkinter' 2>/dev/null && [ -x /usr/bin/python3 ]; then
+        export PATH="/usr/bin:$PATH"
+    fi
+    python3 -I -c 'import tkinter'
+fi
 python3 -I deploy.py install "$@"
 if [ "$gui" = 1 ]; then exec "$HOME/.local/bin/termchat"; fi
