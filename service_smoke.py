@@ -33,7 +33,7 @@ with tempfile.TemporaryDirectory(dir=Path.home()) as tmp:
     # Use the host runner's transient manager with the unprivileged runner UID.
     # Only this disposable HOME and its Unix socket participate.
     run("sudo", "-n", "systemd-run", "--unit="+name, "--uid="+str(os.getuid()),
-        "--setenv=HOME="+tmp, "--property=Restart=always", "--property=RestartSec=1",
+        "--setenv=HOME="+tmp, "--property=Restart=always", "--property=KillMode=mixed", "--property=RestartSec=1",
         "--property=StandardOutput=null", "--property=StandardError=null",
         str(deploy.BIN), "run-dot", str(handler))
     try:
@@ -45,8 +45,9 @@ with tempfile.TemporaryDirectory(dir=Path.home()) as tmp:
                 time.sleep(.1)
             raise TimeoutError("No active room after restart")
         pid = wait()
-        run("sudo", "-n", "systemctl", "restart", name)
-        wait(pid)
+        for _ in range(3):
+            run("sudo", "-n", "systemctl", "restart", name)
+            pid = wait(pid)
     finally:
         run("sudo", "-n", "systemctl", "stop", name)
     if (state/"room").exists():

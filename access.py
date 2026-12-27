@@ -197,8 +197,8 @@ def host(machine=False):
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         if ROOM.exists() and stat.S_ISSOCK(ROOM.lstat().st_mode) and ROOM.lstat().st_uid == os.getuid():
             ROOM.unlink()
-        server.bind(str(ROOM))
         try:
+            server.bind(str(ROOM))
             server.listen(1)
             chat.event(machine, "waiting", room="paired")
             while True:
@@ -220,7 +220,8 @@ def host(machine=False):
                     session(conn.fileno(), conn.fileno(), machine)
                     return
         finally:
-            ROOM.unlink(missing_ok=True)
+            if ROOM.exists() and stat.S_ISSOCK(ROOM.lstat().st_mode) and ROOM.lstat().st_uid == os.getuid():
+                ROOM.unlink()
 
 
 def command(peer, hosts):

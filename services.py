@@ -49,6 +49,7 @@ After=default.target
 ExecStart={' '.join(command)}
 Restart={restart}
 RestartSec=10
+KillMode=mixed
 StandardOutput=null
 StandardError=null
 UMask=0077

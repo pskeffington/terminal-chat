@@ -22,6 +22,13 @@ payload = FILES + ("install.sh", "Terminal-Chat.desktop") + (("release.pub",) if
 def archive(entries):
     buffer = io.BytesIO()
     with tarfile.open(fileobj=buffer, mode="w:xz") as tar:
+        directories = {str(parent) for n in entries for parent in Path(n).parents
+                       if str(parent) != "."}
+        for directory in sorted(directories):
+            info = tarfile.TarInfo("./"+directory+"/")
+            info.type = tarfile.DIRTYPE
+            info.mode = 0o755
+            tar.addfile(info)
         for name, (data, mode) in entries.items():
             info = tarfile.TarInfo("./" + name)
             info.mode = mode
