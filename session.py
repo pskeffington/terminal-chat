@@ -8,6 +8,7 @@ import time
 LIMIT = 4096
 HELLO = b"terminal-chat/2"
 TIMEOUT = 30
+WINDOW = 64
 
 
 def write(fd, data):
@@ -94,7 +95,7 @@ def run(reader, wire, display, machine):
         inputs = []
         if not finished and display.size < HIGH and wire.size < HIGH:
             inputs.append(reader)
-        if ready and not closing and len(outstanding) < 4 and wire.size < HIGH and display.size < HIGH:
+        if ready and not closing and len(outstanding) < WINDOW and wire.size < HIGH and display.size < HIGH:
             inputs.append(0)
         buffered = bool(queue and 0 in inputs)
         due = deadline
@@ -140,7 +141,7 @@ def run(reader, wire, display, machine):
                     queue.append(None)
                 else:
                     queue.extend(lines(local, data, LIMIT * 6 + 128 if machine else LIMIT))
-            while queue and sent - acked < 4:
+            while queue and sent - acked < WINDOW and wire.size < HIGH and display.size < HIGH:
                 line = queue.popleft()
                 if line is None or (not machine and line == b"/quit"):
                     closing = True

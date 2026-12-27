@@ -1,0 +1,32 @@
+{
+  "socketpair": {
+    "confirmed_messages": 10000,
+    "seconds": 0.29204862198093906,
+    "msg_s": 34241,
+    "ack_us": {
+      "p50": 243.598,
+      "p95": 1197.601,
+      "p99": 2287.363
+    },
+    "child_cpu_s": 0.85045,
+    "peak_child_rss_kib": 30028
+  },
+  "ssh": null,
+  "metadata": {
+    "python": "3.15.2",
+    "os": "Linux",
+    "kernel": "7.3.9-zen1-1-zen",
+    "arch": "x86_64",
+    "head": "5eb3430de0a41b44edd19041430a26cd9818898c",
+    "source": {
+      "session.py": "b571e3bd1347cf946128633b32b431aa4ad3920fa865ecc35004bf65890aa00e",
+      "chat.py": "089f2237072932cc7fbbb5f5129e276cff7cfd0b3f7c3aa0df90b6b665227cc0",
+      "bench.py": "100921a60648f16d2fd0b96393517390c215ad6036799714ef5a6368de304ae9",
+      "transport.py": "480e50cf14a3b62422dbd89ba27ebafaa71928e875ecd125c5ab784d8a8b8fb2"
+    }
+  },
+  "frames_s": {
+    "1": 900337,
+    "512": 9286561
+  }
+}

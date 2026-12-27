@@ -114,7 +114,7 @@ class ChatTest(unittest.TestCase):
         with left, right:
             fd = left.fileno()
             with subprocess.Popen([sys.executable, "-c",
-                                   f"import session;session.session({fd},{fd})"],
+                                   f"import session;session.WINDOW=4;session.session({fd},{fd})"],
                                   pass_fds=(fd,), stdin=subprocess.PIPE,
                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE) as proc:
                 right.settimeout(3)
