@@ -10,6 +10,8 @@ LIMIT = 4096
 HELLO = b"terminal-chat/2"
 TIMEOUT = 30
 WINDOW = 64
+# Leave room for receipts while data writes are congested.
+ACK_RESERVE = LIMIT * 2
 
 
 def write(fd, data):
@@ -99,6 +101,7 @@ def run(reader, wire, display, machine, outstanding):
     sent = received = acked = 0
     ready = closing = peer_closed = False
     finished = final_sent = False
+    fragment_due = None
     deadline = time.monotonic() + TIMEOUT
 
     def send(frame):
@@ -126,7 +129,7 @@ def run(reader, wire, display, machine, outstanding):
             event(machine, "closed")
             return
         inputs = []
-        if not finished and display.size < HIGH and wire.size < HIGH:
+        if not finished and display.size < HIGH and wire.size < HIGH + ACK_RESERVE:
             inputs.append(reader)
         if ready and not closing and len(outstanding) < WINDOW and wire.size < HIGH and display.size < HIGH:
             inputs.append(0)
@@ -134,6 +137,8 @@ def run(reader, wire, display, machine, outstanding):
         due = deadline
         if outstanding:
             due = min(due, outstanding[0]) if due else outstanding[0]
+        if fragment_due:
+            due = min(due, fragment_due) if due else fragment_due
         readable = wait(inputs, (wire, display), due, buffered)
         if reader in readable:
             data = os.read(reader, LIMIT)
@@ -164,6 +169,10 @@ def run(reader, wire, display, machine, outstanding):
                     finished = True
                 else:
                     raise ValueError("Invalid peer frame")
+            if not remote:
+                fragment_due = None
+            elif fragment_due is None or b"\n" in data:
+                fragment_due = time.monotonic() + TIMEOUT
         if (0 in readable or buffered) and not closing:
             if not queue:
                 data = os.read(0, LIMIT)
