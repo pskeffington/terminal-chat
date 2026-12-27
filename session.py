@@ -1,7 +1,7 @@
 """Symmetric line protocol for terminal-chat endpoints."""
 import json
 import os
-import select
+from transport import HIGH, Output, nonblocking, wait
 from collections import deque
 import time
 
@@ -11,21 +11,13 @@ TIMEOUT = 30
 
 
 def write(fd, data):
-    view = memoryview(data)
-    deadline = time.monotonic() + TIMEOUT
-    blocking = os.get_blocking(fd)
-    os.set_blocking(fd, False)
-    try:
-        while view:
-            remaining = deadline - time.monotonic()
-            if remaining <= 0 or not select.select([], [fd], [], remaining)[1]:
-                raise TimeoutError("Transport stalled")
-            try:
-                view = view[os.write(fd, view):]
-            except BlockingIOError:
-                continue
-    finally:
-        os.set_blocking(fd, blocking)
+    out = Output(fd, TIMEOUT)
+    with nonblocking(fd):
+        out.put(data)
+        while out.size:
+            out.flush()
+            if out.size:
+                wait([], [out])
 
 
 def lines(buf, data, limit):
@@ -47,41 +39,68 @@ def lines(buf, data, limit):
         raise ValueError("Line too long")
 
 
-def event(machine, kind, **fields):
+def render(machine, kind, **fields):
     if machine:
-        print(json.dumps(dict(event=kind, **fields)), flush=True)
+        text = json.dumps(dict(event=kind, **fields))
     elif kind == "message":
-        safe = "".join(c if c.isprintable() else "�" for c in fields["text"])
-        print("peer>", safe, flush=True)
+        text = "peer> " + "".join(c if c.isprintable() else "�" for c in fields["text"])
     elif kind == "ready":
-        print("Connected. /quit ends chat, /help lists commands.", flush=True)
+        text = "Connected. /quit ends chat, /help lists commands."
     elif kind == "closed":
-        print("Disconnected.", flush=True)
+        text = "Disconnected."
     elif kind == "waiting":
-        print("On the other computer run", flush=True)
-        print("python3 chat.py join USER@HOST", fields["room"], flush=True)
+        text = "On the other computer run\npython3 chat.py join USER@HOST " + fields["room"]
+    else:
+        return b""
+    return (text + "\n").encode()
+
+
+def event(machine, kind, **fields):
+    write(1, render(machine, kind, **fields))
 
 
 def session(reader, writer, machine=False):
+    with nonblocking(writer, 1):
+        run(reader, Output(writer, TIMEOUT), Output(1, TIMEOUT), machine)
+
+
+def run(reader, wire, display, machine):
     queue = deque()
     local, remote = bytearray(), bytearray()
     sent = received = acked = 0
     ready = closing = peer_closed = False
+    finished = final_sent = False
+    outstanding = deque()
     deadline = time.monotonic() + TIMEOUT
 
     def send(frame):
-        write(writer, frame + b"\n")
+        wire.put(frame + b"\n")
+
+    def acknowledge():
+        send(b"A")
 
     send(HELLO)
     while True:
-        inputs = [reader]
-        if ready and not closing and sent - acked < 4:
+        display.flush()
+        if peer_closed and not display.size and not final_sent:
+            send(b"F")
+            final_sent = True
+        wire.flush()
+        if finished and final_sent and not wire.size and not display.size:
+            if local or any(item is not None for item in queue):
+                raise ConnectionError("Peer disconnected with unsent input")
+            event(machine, "closed")
+            return
+        inputs = []
+        if not finished and display.size < HIGH and wire.size < HIGH:
+            inputs.append(reader)
+        if ready and not closing and len(outstanding) < 4 and wire.size < HIGH and display.size < HIGH:
             inputs.append(0)
-        timeout = None if deadline is None else deadline - time.monotonic()
-        if timeout is not None and timeout <= 0:
-            raise TimeoutError("Peer did not respond")
         buffered = bool(queue and 0 in inputs)
-        readable = select.select(inputs, [], [], 0 if buffered else timeout)[0]
+        due = deadline
+        if outstanding:
+            due = min(due, outstanding[0]) if due else outstanding[0]
+        readable = wait(inputs, (wire, display), due, buffered)
         if reader in readable:
             data = os.read(reader, LIMIT)
             if not data:
@@ -90,29 +109,25 @@ def session(reader, writer, machine=False):
                 if not ready and frame == HELLO:
                     ready = True
                     deadline = None
-                    event(machine, "ready")
+                    display.put(render(machine, "ready"))
                 elif not ready:
                     raise ValueError("Incompatible peer or unexpected SSH output")
                 elif frame.startswith(b"M ") and not peer_closed:
                     received += 1
-                    event(machine, "message", id=received, text=frame[2:].decode())
-                    send(b"A")
+                    display.put(render(machine, "message", id=received, text=frame[2:].decode()),
+                                acknowledge)
                 elif frame == b"A" and acked < sent:
                     acked += 1
-                    event(machine, "delivered", id=acked)
-                    deadline = time.monotonic() + TIMEOUT if closing or sent > acked else None
+                    outstanding.popleft()
+                    display.put(render(machine, "delivered", id=acked))
                 elif frame == b"Q" and not peer_closed:
                     peer_closed = True
                     if not closing:
                         closing = True
                         send(b"Q")
                         deadline = time.monotonic() + TIMEOUT
-                    send(b"F")
-                elif frame == b"F" and peer_closed and sent == acked:
-                    if local or any(item is not None for item in queue):
-                        raise ConnectionError("Peer disconnected with unsent input")
-                    event(machine, "closed")
-                    return
+                elif frame == b"F" and peer_closed and sent == acked and not finished:
+                    finished = True
                 else:
                     raise ValueError("Invalid peer frame")
         if (0 in readable or buffered) and not closing:
@@ -140,13 +155,12 @@ def session(reader, writer, machine=False):
                     if b"\n" in line or len(line) > LIMIT:
                         raise ValueError("Expected one line up to 4096 bytes")
                 elif line == b"/help":
-                    print("/quit disconnects. // sends a literal slash.", flush=True)
+                    display.put(b"/quit disconnects. // sends a literal slash.\n")
                     continue
                 elif line.startswith(b"//"):
                     line = line[1:]
                 if not machine:
                     line.decode()
-                if sent == acked:
-                    deadline = time.monotonic() + TIMEOUT
+                outstanding.append(time.monotonic() + TIMEOUT)
                 send(b"M " + line)
                 sent += 1

@@ -2,14 +2,14 @@
 import argparse
 import os
 import re
-import select
 import socket
 import stat
 import subprocess
 import sys
 import tempfile
 
-from session import event, session, write
+from session import event, session, TIMEOUT
+from transport import pump
 
 
 def enter_room(path):
@@ -28,12 +28,7 @@ def enter_room(path):
 
 
 def bridge(fd):
-    while True:
-        for source in select.select([fd, 0], [], [])[0]:
-            data = os.read(source, 8192)
-            if not data:
-                return
-            write(1 if source == fd else fd, data)
+    pump(fd, TIMEOUT)
 
 
 def main():

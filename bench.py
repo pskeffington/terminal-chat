@@ -24,7 +24,7 @@ def metadata():
                 kernel=platform.release(), arch=platform.machine(),
                 head=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                 source={p: hashlib.sha256(Path(p).read_bytes()).hexdigest()
-                        for p in ("session.py", "chat.py", "bench.py")})
+                        for p in ("session.py", "chat.py", "bench.py", "transport.py")})
 
 
 def parser_rate(n):
