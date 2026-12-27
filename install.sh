@@ -22,6 +22,12 @@ case "$(uname -s):$(uname -m)" in
             sudo apt-get install python3 python3-tk openssh-client qrencode zbar-tools
         else echo "No supported package manager"; exit 1; fi
     fi
+    if [ "$gui" = 1 ] && { ! command -v qrencode >/dev/null || ! command -v zbarimg >/dev/null; }; then
+        if ask "Install optional QR pairing tools? You can also paste pairing cards."; then
+            if command -v pacman >/dev/null; then sudo pacman -S --needed qrencode zbar
+            else sudo apt-get install qrencode zbar-tools; fi
+        fi
+    fi
     if ! [ -x /usr/sbin/sshd ] && ! [ -x /usr/bin/sshd ] && [ -t 0 ]; then
         if ask "Install OpenSSH server? The OS package may start SSH for all existing users."; then
             if command -v apt-get >/dev/null; then sudo apt-get install openssh-server
@@ -41,6 +47,9 @@ case "$(uname -s):$(uname -m)" in
         export PATH="/Library/Frameworks/Python.framework/Versions/3.15/bin:$PATH"
         rm -f "$pkg"
         rmdir "$work"
+    fi
+    if [ "$gui" = 1 ] && command -v brew >/dev/null && ! command -v qrencode >/dev/null; then
+        if ask "Install optional QR pairing tools using Homebrew?"; then brew install qrencode zbar; fi
     fi
     ;;
   *) echo "Unsupported OS or CPU"; exit 1;;

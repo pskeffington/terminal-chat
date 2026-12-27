@@ -45,7 +45,7 @@ Description: Install Terminal Chat for the current user on first launch
 set -eu
 if [ -L "$HOME/.local/bin/termchat" ]; then exit 1; fi
 if [ ! -x "$HOME/.local/bin/termchat" ]; then
-    sh /usr/lib/terminal-chat/install.sh
+    sh /usr/lib/terminal-chat/install.sh >&2
 fi
 grep -Fxq '# managed by terminal-chat-v1' "$HOME/.local/bin/termchat" || exit 1
 exec "$HOME/.local/bin/termchat" "$@"

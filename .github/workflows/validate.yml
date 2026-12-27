@@ -85,3 +85,16 @@ jobs:
       - name: Exercise LaunchAgent lifecycle
         if: runner.os == 'macOS'
         run: python launchd_smoke.py
+      - name: Install and remove the native ARM64 package on disposable Ubuntu
+        if: matrix.os == 'ubuntu-24.04-arm'
+        run: |
+          set -eu
+          sudo dpkg --install dist/*.deb
+          (
+            export HOME="$(mktemp -d)"
+            /usr/bin/termchat status </dev/null
+            /usr/bin/termchat install </dev/null
+            /usr/bin/termchat uninstall --purge-credentials
+            test ! -e "$HOME/.local/bin/termchat"
+          )
+          sudo dpkg --remove terminal-chat
