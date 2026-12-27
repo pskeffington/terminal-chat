@@ -24,7 +24,12 @@ host. Keep synthetic benchmark summaries separate from conversation data.
 
 ## Endpoint releases
 
-Use endpoint.py for installed commands and interface.py for Tk. Preserve
+Follow ROADMAP.md for interface work. The target is an IRC-style room in
+the invoking Bash terminal. Use endpoint.py for installed commands. Keep
+the TUI separate from JSON Lines so multiple DOTs can participate without
+a display. Freeze interface.py (legacy Tk) during migration. Do not add
+desktop windows, web views or GUI dependencies. Test with a pseudo-terminal
+and no display. One-click launch must enter the terminal experience. Preserve
 the separate legacy chat.py entry point. deploy.py owns version links,
 pairing.py owns the trust registry, access.py owns the restricted SSH gate
 and services.py owns optional per-user autostart. A single-use invitation
