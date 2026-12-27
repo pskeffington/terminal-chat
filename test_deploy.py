@@ -61,3 +61,10 @@ class Install(unittest.TestCase):
         self.call(self.bin, "update", package, ok=False)
         self.call(self.bin, "uninstall", "--purge-credentials")
         self.assertFalse((self.state/"identity").exists())
+
+    def test_aliased_home(self):
+        alias = self.home / "alias"
+        alias.symlink_to(self.home)
+        self.env["HOME"] = str(alias)
+        self.call(sys.executable, "-I", "deploy.py", "install")
+        self.call(self.bin, "install")

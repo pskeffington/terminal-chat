@@ -124,10 +124,10 @@ def install(source=SOURCE):
     if target.is_symlink() or any((target / n).is_symlink() or
                                   (target / n).read_bytes() != b for n, b in files.items()):
         raise ValueError("Existing version has been modified")
-    if CURRENT.is_symlink() and CURRENT.resolve() != target and source == SOURCE:
+    if CURRENT.is_symlink() and CURRENT.resolve() != target.resolve() and source == SOURCE:
         raise ValueError("Use a signed update to replace an existing install")
     health(target)
-    if CURRENT.exists() and CURRENT.resolve() != target:
+    if CURRENT.exists() and CURRENT.resolve() != target.resolve():
         link(PREVIOUS, CURRENT.resolve())
     link(CURRENT, target)
     for path, content in launchers().items():
@@ -137,7 +137,7 @@ def install(source=SOURCE):
 
 
 def rollback():
-    if not PREVIOUS.is_symlink() or PREVIOUS.resolve().parent != ROOT:
+    if not PREVIOUS.is_symlink() or PREVIOUS.resolve().parent != ROOT.resolve():
         raise ValueError("No rollback available")
     old, active = PREVIOUS.resolve(), CURRENT.resolve()
     health(old)
