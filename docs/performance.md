@@ -78,3 +78,22 @@ cover incomplete network frames, oldest unacknowledged send, each queued
 write, handshake and close. Idle waiting is allowed. A blocked regular file
 or kernel device that ignores nonblocking flags is outside these pipe,
 terminal and socket guarantees. SSH results remain unavailable.
+
+## Endpoint regression checks
+
+The [M10 validation run](https://github.com/pskeffington/terminal-chat/actions/runs/52072764188)
+retained the fixed M0 baseline and three paired trials on each runner.
+The table shows median local duplex messages/s and p99 receipt latency
+in microseconds. Endpoint application and SSH startup are outside the timed
+socketpair path. These comparisons do not establish physical network rates.
+
+| Runner | Before msg/s | After msg/s | Before p99 | After p99 |
+|---|---:|---:|---:|---:|
+| Ubuntu 3.9 | 66405 | 125735 | 65.0 | 60.7 |
+| Ubuntu 3.15 | 24335 | 70665 | 177.1 | 179.5 |
+| macOS arm64 3.9 | 40698 | 66679 | 290.1 | 311.5 |
+| macOS arm64 3.15 | 53333 | 121182 | 349.2 | 332.8 |
+
+The short-frame parser remained over 8× the original baseline across these
+four paired trials. Throughput improved on every runner. Tail latency rose
+in two jobs. The separate SSH fixture evaluates correctness, not latency.

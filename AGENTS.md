@@ -21,3 +21,22 @@ baseline runs for performance claims. Record OS, Python, commit and skipped
 checks. Require the Linux and arm64 macOS matrix. A local bridge exercise
 does not establish SSH interoperability. Run smoke.py only with an authorized
 host. Keep synthetic benchmark summaries separate from conversation data.
+
+## Endpoint releases
+
+Use endpoint.py for installed commands and interface.py for Tk. Preserve
+the separate legacy chat.py entry point. deploy.py owns version links,
+pairing.py owns the trust registry, access.py owns the restricted SSH gate
+and services.py owns optional per-user autostart. A single-use invitation
+does not authenticate a device. Require independent fingerprint approval,
+a signed receipt, strict pinning and a forced restricted command. Never
+fall back from a paired connection to a personal key or password. Do not
+alter existing SSH files or enable a service without informed consent.
+
+Use isolated HOME fixtures for installs and synthetic, disposable keys.
+Run the full tests, desktop-file-validate Terminal-Chat.desktop, sh -n
+install.sh and python3 package.py. Keep the real OpenSSH inetd job, systemd
+and launchd exercises and ARM64 package installation separate from physical
+tests. Keep release keys, operator approvals, conversation data, host
+identifiers and generated packages out of Git. Never substitute a test
+signature for an approved release signature. Follow docs/deployment.md.

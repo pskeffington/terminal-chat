@@ -1,0 +1,210 @@
+{
+  "run": 52072764188,
+  "source": "d1b15516b0bc6e06bd1dbc86967937d7b7b6ee20",
+  "jobs": [
+    {
+      "name": "ssh",
+      "job": 161011130414,
+      "status": "success",
+      "logs": [
+        "PASS OpenSSH inetd transport, shell denial, unauthorized key, host mismatch and revocation"
+      ]
+    },
+    {
+      "name": "installers (ubuntu-24.04-arm)",
+      "job": 161011130573,
+      "status": "success",
+      "logs": [
+        "Ran 14 tests in 2.689s",
+        "OK",
+        "Setting up terminal-chat (0.8.0~rc1) ...",
+        "Removing terminal-chat (0.8.0~rc1) ..."
+      ]
+    },
+    {
+      "name": "protocol (ubuntu-24.04, 3.9)",
+      "job": 161011130652,
+      "status": "success",
+      "logs": [
+        "Ran 38 tests in 3.223s",
+        "OK"
+      ],
+      "measurement": {
+        "socketpair": {
+          "confirmed_messages": 100000,
+          "seconds": 0.8400859580000031,
+          "msg_s": 119035,
+          "ack_us": {
+            "p50": 53.021,
+            "p95": 383.923,
+            "p99": 704.04
+          },
+          "child_cpu_s": 1.5892279999999999,
+          "peak_child_rss_kib": 9708
+        },
+        "ssh": null,
+        "metadata": {
+          "python": "3.9.25",
+          "os": "Linux",
+          "kernel": "7.0.0-1020-azure",
+          "arch": "x86_64",
+          "head": "d1b15516b0bc6e06bd1dbc86967937d7b7b6ee20",
+          "source": {
+            "session.py": "cbb06c9f5049390826ad63ee8e787e052918c8aab414e3256b9dcbb8ba95b2a2",
+            "chat.py": "0aac917784e363cf31bb072234664cfe5b0b926b3168c14cc61b43f1d2bea277",
+            "bench.py": "100921a60648f16d2fd0b96393517390c215ad6036799714ef5a6368de304ae9",
+            "transport.py": "742ecdb096be04796bf5f6130d6297a37cba745ce2d7258ec8371450eed1a384"
+          }
+        },
+        "frames_s": {
+          "1": 1431056,
+          "512": 20293535
+        }
+      }
+    },
+    {
+      "name": "protocol (macos-15, 3.9)",
+      "job": 161011130690,
+      "status": "success",
+      "logs": [
+        "Ran 38 tests in 6.569s",
+        "OK"
+      ],
+      "measurement": {
+        "socketpair": {
+          "confirmed_messages": 100000,
+          "seconds": 1.406773542,
+          "msg_s": 71085,
+          "ack_us": {
+            "p50": 86.959,
+            "p95": 219.333,
+            "p99": 310.334
+          },
+          "child_cpu_s": 2.010756,
+          "peak_child_rss_kib": 9664
+        },
+        "ssh": null,
+        "metadata": {
+          "python": "3.9.13",
+          "os": "Darwin",
+          "kernel": "24.6.0",
+          "arch": "arm64",
+          "head": "d1b15516b0bc6e06bd1dbc86967937d7b7b6ee20",
+          "source": {
+            "session.py": "cbb06c9f5049390826ad63ee8e787e052918c8aab414e3256b9dcbb8ba95b2a2",
+            "chat.py": "0aac917784e363cf31bb072234664cfe5b0b926b3168c14cc61b43f1d2bea277",
+            "bench.py": "100921a60648f16d2fd0b96393517390c215ad6036799714ef5a6368de304ae9",
+            "transport.py": "742ecdb096be04796bf5f6130d6297a37cba745ce2d7258ec8371450eed1a384"
+          }
+        },
+        "frames_s": {
+          "1": 1023438,
+          "512": 11177110
+        }
+      }
+    },
+    {
+      "name": "protocol (ubuntu-24.04, 3.15)",
+      "job": 161011130703,
+      "status": "success",
+      "logs": [
+        "Ran 38 tests in 4.583s",
+        "OK"
+      ],
+      "measurement": {
+        "socketpair": {
+          "confirmed_messages": 100000,
+          "seconds": 1.5023239880000006,
+          "msg_s": 66564,
+          "ack_us": {
+            "p50": 155.91,
+            "p95": 181.457,
+            "p99": 194.302
+          },
+          "child_cpu_s": 2.7448029999999997,
+          "peak_child_rss_kib": 23068
+        },
+        "ssh": null,
+        "metadata": {
+          "python": "3.15.2",
+          "os": "Linux",
+          "kernel": "7.0.0-1020-azure",
+          "arch": "x86_64",
+          "head": "d1b15516b0bc6e06bd1dbc86967937d7b7b6ee20",
+          "source": {
+            "session.py": "cbb06c9f5049390826ad63ee8e787e052918c8aab414e3256b9dcbb8ba95b2a2",
+            "chat.py": "0aac917784e363cf31bb072234664cfe5b0b926b3168c14cc61b43f1d2bea277",
+            "bench.py": "100921a60648f16d2fd0b96393517390c215ad6036799714ef5a6368de304ae9",
+            "transport.py": "742ecdb096be04796bf5f6130d6297a37cba745ce2d7258ec8371450eed1a384"
+          }
+        },
+        "frames_s": {
+          "1": 1019826,
+          "512": 13144209
+        }
+      }
+    },
+    {
+      "name": "installers (ubuntu-24.04)",
+      "job": 161011130705,
+      "status": "success",
+      "logs": [
+        "Ran 14 tests in 2.668s",
+        "OK",
+        "Tk launcher navigation passed",
+        "PASS systemd transient unit restart and cleanup"
+      ]
+    },
+    {
+      "name": "protocol (macos-15, 3.15)",
+      "job": 161011130764,
+      "status": "success",
+      "logs": [
+        "Ran 38 tests in 7.384s",
+        "OK"
+      ],
+      "measurement": {
+        "socketpair": {
+          "confirmed_messages": 100000,
+          "seconds": 0.9231611659999999,
+          "msg_s": 108323,
+          "ack_us": {
+            "p50": 56.708,
+            "p95": 212.875,
+            "p99": 338.125
+          },
+          "child_cpu_s": 1.414737,
+          "peak_child_rss_kib": 14704
+        },
+        "ssh": null,
+        "metadata": {
+          "python": "3.15.3",
+          "os": "Darwin",
+          "kernel": "24.6.0",
+          "arch": "arm64",
+          "head": "d1b15516b0bc6e06bd1dbc86967937d7b7b6ee20",
+          "source": {
+            "session.py": "cbb06c9f5049390826ad63ee8e787e052918c8aab414e3256b9dcbb8ba95b2a2",
+            "chat.py": "0aac917784e363cf31bb072234664cfe5b0b926b3168c14cc61b43f1d2bea277",
+            "bench.py": "100921a60648f16d2fd0b96393517390c215ad6036799714ef5a6368de304ae9",
+            "transport.py": "742ecdb096be04796bf5f6130d6297a37cba745ce2d7258ec8371450eed1a384"
+          }
+        },
+        "frames_s": {
+          "1": 1687143,
+          "512": 9243874
+        }
+      }
+    },
+    {
+      "name": "installers (macos-15)",
+      "job": 161011130792,
+      "status": "success",
+      "logs": [
+        "hdiutil: verify: checksum of \"dist/terminal-chat-0.8.0-rc1-arm64.dmg\" is VALID",
+        "verified   CRC32 $AD6F187F",
+        "PASS launchd startup, restart and removal"
+      ]
+    }
+  ]
+}

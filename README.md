@@ -1,12 +1,65 @@
-# Terminal chat
+# Terminal Chat
 
-Two terminals, one existing SSH login. Requires Python 3.9+ on both
-machines and OpenSSH on the joining machine. Either macOS or Linux can host.
-Use only between machines you trust with shell access to the host account.
-Anyone running as that account can join the waiting room. The room path
-is not an authentication credential.
+Terminal Chat connects two people or DOT processes through OpenSSH. Either
+endpoint can host. The desktop app uses private Unix sockets and the same
+terminal-chat/2 protocol as the command line.
 
-## Installation
+**Release status** — Candidate source is available. Signed installers are
+pending release approval and physical validation. Do not install unsigned
+CI builds on production systems.
+
+## Desktop setup
+
+Once a signed release is available, verify it as described in the
+[deployment guide](docs/deployment.md). Use the same release on both devices.
+
+| System | Start installation |
+|---|---|
+| Garuda, Arch, Ubuntu or Debian x86-64 | Extract the Linux archive and open Terminal-Chat.desktop |
+| Apple Silicon macOS | Mount the DMG and open Terminal Chat.app |
+| Raspberry Pi OS ARM64 | Open the ARM64 Debian package in the package manager, then launch Terminal Chat |
+| Verified local source or extracted archive | Run ./install.sh, then open the installed launcher |
+
+Approve required dependencies and choose **Pair Device**. Check the policy
+prompt before starting system SSH. On macOS, enable Remote Login for your
+account if prompted. An existing usable SSH server on each host is required.
+
+1. On A, enter A’s reachable address and select **Create invitation**.
+2. On B, enter B’s address. Paste the invitation or import its QR image.
+   Compare both fingerprints directly with A’s screen before approving.
+3. Return the reply to A. Compare B’s fingerprints on both screens and
+   approve on A. Transfer the signed receipt back to B.
+4. Within five minutes finish the exchange. Choose **Host Conversation**
+   on either computer, then **Join Conversation** on the other.
+
+With one trusted device, Join selects it automatically. With several,
+select the peer under **Trusted Devices**. The pinned keys stay fixed if
+you update its address. Disconnect before switching roles. The app can
+retry interrupted connections without resending messages.
+
+## Terminal and automation
+
+The user launcher is ~/.local/bin/termchat. Use that path if your shell
+does not already include ~/.local/bin. Typical commands after pairing are
+
+```sh
+termchat host
+termchat join
+termchat --json host
+termchat --json join
+termchat doctor
+```
+
+Run one side per computer. For DOTs, wait for ready before writing a
+JSON line such as `{"text":"status?"}`. Drain both output streams.
+See the [command reference](docs/deployment.md), [security model](docs/security.md)
+and [validation record](docs/validation.md).
+
+## Legacy checkout mode
+
+The following commands use a conventional SSH login with shell access.
+Only use this mode between machines trusted with that access. The desktop
+app and paired termchat commands use their own restricted keys.
 
 For a fresh installation on each system, run
 
