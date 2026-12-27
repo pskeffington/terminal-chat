@@ -55,6 +55,7 @@ class App:
         root.minsize(580, 490)
         root.report_callback_exception = lambda typ, value, trace: error(value)
         self.proc = None
+        self.stopping = self.exiting = False
         self.ready = False
         self.generation = 0
         self.pending = 0
@@ -234,17 +235,25 @@ class App:
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             env=dict(os.environ, TERMCHAT_UI="1"))
         events = queue.Queue(256)
-        writes = queue.Queue(64)
+        writes = queue.Queue(65)
+
+        def publish(obj):
+            while self.generation == generation:
+                try:
+                    events.put(obj, timeout=.25)
+                    return
+                except queue.Full:
+                    continue
 
         def read():
-            for line in proc.stdout:
-                while self.generation == generation:
-                    try:
-                        events.put(json.loads(line), timeout=.25)
-                        break
-                    except queue.Full:
-                        continue
-            events.put(None, timeout=2)
+            try:
+                for line in proc.stdout:
+                    publish(json.loads(line))
+            except ValueError:
+                services.stop(proc)
+            finally:
+                proc.wait()
+                publish(None)
 
         def send():
             while proc.poll() is None and self.generation == generation:
@@ -270,7 +279,7 @@ class App:
 
         def submit(*_):
             text = entry.get()
-            if not self.ready or not text:
+            if self.stopping or not self.ready or not text:
                 return
             if self.pending >= 64 or len(text.encode()) > 4096 or "\n" in text:
                 return messagebox.showwarning("Message", "Wait for delivery or shorten the line.")
@@ -297,11 +306,20 @@ class App:
                     break
                 if obj is None:
                     self.ready = False
-                    code = proc.wait()
+                    code = proc.returncode
                     self.proc = None
                     proc.stdout.close()
                     proc.stdin.close()
                     self.banner.set(f"Disconnected • exit {code} • {self.pending} unconfirmed")
+                    if self.stopping:
+                        self.stopping = False
+                        if self.pending:
+                            messagebox.showwarning("Unconfirmed", f"{self.pending} sends have no receipt.")
+                        if self.exiting:
+                            self.root.destroy()
+                        else:
+                            self.home()
+                        return
                     if code in (4, 5) and attempt < 3 and settings()["retry"] and not self.pending:
                         self.root.after(2000*(attempt+1), lambda: self.generation == generation
                                         and self.start(args, attempt+1))
@@ -321,25 +339,39 @@ class App:
             self.root.after(20, poll)
         poll()
 
-    def disconnect(self):
-        self.generation += 1
-        if self.proc:
-            proc = self.proc
-            if self.ready:
+    def disconnect(self, exiting=False):
+        if not self.proc:
+            self.generation += 1
+            self.home()
+            return
+        self.exiting = exiting or self.exiting
+        if self.stopping:
+            return
+        self.stopping = True
+        self.banner.set("Disconnecting…")
+        proc = self.proc
+        graceful = self.ready
+        if graceful:
+            # A reserved slot follows all accepted messages. Only the sender
+            # thread closes the live pipe, so Tk cannot wait on a blocked write.
+            self.writes.put_nowait(None)
+
+        def finish():
+            if graceful:
                 try:
-                    proc.stdin.close()
-                    proc.wait(3)
-                except (OSError, subprocess.TimeoutExpired):
+                    proc.wait(6)
+                    return
+                except subprocess.TimeoutExpired:
                     pass
             services.stop(proc)
-            proc.stdout.close()
-            proc.stdin.close()
-            self.proc = None
-        self.home()
+        threading.Thread(target=finish, daemon=True).start()
 
     def close(self):
-        self.disconnect()
-        self.root.destroy()
+        if self.proc:
+            self.disconnect(exiting=True)
+        else:
+            self.generation += 1
+            self.root.destroy()
 
 
 def launch():

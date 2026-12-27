@@ -82,3 +82,17 @@ access.join(next(iter(pairing.load()['peers'])), True)
                     self.assertEqual(read(p)["event"], "closed")
                     self.assertEqual(p.wait(6), 0)
                 self.assertFalse((first/".config/terminal-chat/room").exists())
+
+    def test_service_path_and_collision(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            handler = root/"handler"
+            handler.symlink_to(sys.executable)
+            with self.assertRaises(PermissionError):
+                services.validate(str(handler))
+            path = root/"other"
+            path.write_text("Existing "+str(services.BIN))
+            with patch.object(services, "unit", return_value=path):
+                with self.assertRaises(FileExistsError):
+                    services.configure("off")
+            self.assertTrue(path.exists())

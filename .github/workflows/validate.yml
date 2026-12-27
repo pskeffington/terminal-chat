@@ -79,3 +79,6 @@ jobs:
       - name: Check disk image
         if: runner.os == 'macOS'
         run: hdiutil verify dist/*.dmg
+      - name: Check systemd restart on disposable Linux host
+        if: matrix.os == 'ubuntu-24.04'
+        run: python service_smoke.py

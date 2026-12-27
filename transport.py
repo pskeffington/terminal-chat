@@ -63,7 +63,7 @@ class Output:
                 done()
 
 
-def wait(inputs, outputs, deadline=None, immediate=False):
+def wait(inputs, outputs, deadline=None, immediate=False, interval=None):
     writes = []
     for out in outputs:
         if out.pending:
@@ -73,20 +73,27 @@ def wait(inputs, outputs, deadline=None, immediate=False):
     timeout = None if deadline is None else deadline - time.monotonic()
     if timeout is not None and timeout <= 0:
         raise TimeoutError("Peer or output stalled")
+    if interval is not None:
+        timeout = min(timeout, interval) if timeout is not None else interval
     return select.select(inputs, writes, [], 0 if immediate else timeout)[0]
 
 
-def pump(fd, timeout):
+def pump(fd, timeout, authorized=None):
     routes = {fd: Output(1, timeout), 0: Output(fd, timeout)}
     with nonblocking(fd, 1):
         eof = False
+        check_at = 0
         while True:
+            if authorized and time.monotonic() >= check_at:
+                if not authorized():
+                    raise PermissionError("Device no longer authorized")
+                check_at = time.monotonic()+1
             for out in routes.values():
                 out.flush()
             if eof and not any(out.size for out in routes.values()):
                 return
             inputs = [] if eof else [src for src, out in routes.items() if out.size < HIGH]
-            for src in wait(inputs, routes.values()):
+            for src in wait(inputs, routes.values(), interval=1 if authorized else None):
                 data = os.read(src, 8192)
                 if not data:
                     eof = True

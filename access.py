@@ -185,7 +185,8 @@ def gate(key):
         sock.connect(str(ROOM))
         sock.setblocking(True)
         write(sock.fileno(), key.encode()+b"\n")
-        chat.bridge(sock.fileno())
+        chat.pump(sock.fileno(), chat.TIMEOUT,
+                  lambda: service() and key in pairing.load()["peers"])
 
 
 def host(machine=False):

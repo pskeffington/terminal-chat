@@ -1,4 +1,5 @@
 """Opt-in user-session services. No system SSH policy changes."""
+import hashlib
 import os
 from pathlib import Path
 import plistlib
@@ -8,7 +9,7 @@ import socket
 import subprocess
 import sys
 
-from deploy import BIN, HOME, atomic
+from deploy import BIN, HOME, STATE, atomic
 
 LABEL = "org.termchat.endpoint"
 
@@ -26,6 +27,10 @@ def validate(handler):
                 or path.stat().st_uid not in (os.getuid(), 0)
                 or path.stat().st_mode & 0o022 or not os.access(path, os.X_OK)):
             raise PermissionError("Use an absolute path to an owned, trusted executable")
+        for node in (path, *path.parents):
+            info = node.lstat()
+            if node.is_symlink() or info.st_uid not in (os.getuid(), 0) or info.st_mode & 0o022:
+                raise PermissionError(f"Unsafe handler path component: {node}")
 
 
 def definition(handler=None):
@@ -60,7 +65,9 @@ def configure(mode, handler=None):
     if mode not in ("off", "login", "headless") or (mode == "headless") != bool(handler):
         raise ValueError("Use service login, service off or service headless /path/to/DOT")
     path = unit()
-    if path.is_symlink() or (path.exists() and str(BIN).encode() not in path.read_bytes()):
+    stamp = STATE/"unit.sha256"
+    if path.is_symlink() or (path.exists() and (not stamp.exists() or
+            hashlib.sha256(path.read_bytes()).hexdigest() != stamp.read_text())):
         raise FileExistsError("Unmanaged service")
     data = definition(handler) if mode != "off" else None
     domain = "gui/" + str(os.getuid())
@@ -71,8 +78,10 @@ def configure(mode, handler=None):
         else:
             manager("systemctl", "--user", "disable", "--now", path.name)
         path.unlink()
+        stamp.unlink(missing_ok=True)
     if data:
         path.parent.mkdir(parents=True, exist_ok=True)
+        atomic(stamp, hashlib.sha256(data).hexdigest().encode())
         atomic(path, data)
     if sys.platform == "darwin":
         if data:

@@ -43,9 +43,11 @@ Description: Install Terminal Chat for the current user on first launch
     entries = {base+n: (Path(n).read_bytes(), 0o644) for n in payload}
     entries["usr/bin/termchat"] = (b'''#!/bin/sh
 set -eu
+if [ -L "$HOME/.local/bin/termchat" ]; then exit 1; fi
 if [ ! -x "$HOME/.local/bin/termchat" ]; then
     sh /usr/lib/terminal-chat/install.sh
 fi
+grep -Fxq '# managed by terminal-chat-v1' "$HOME/.local/bin/termchat" || exit 1
 exec "$HOME/.local/bin/termchat" "$@"
 ''', 0o755)
     entries["usr/share/applications/terminal-chat.desktop"] = (b"""[Desktop Entry]
@@ -71,12 +73,12 @@ set root to POSIX path of (path to me)
 set target to (POSIX path of (path to home folder)) & "Applications/Terminal Chat.app"
 set launcher to (POSIX path of (path to home folder)) & ".local/bin/termchat"
 if root is not (target & "/") then
-    do shell script "mkdir -p ~/Applications && if test ! -e " & quoted form of target & "; then ditto " & quoted form of root & " " & quoted form of target & "; fi"
+    do shell script "mkdir -p ~/Applications && test ! -L " & quoted form of target & " && if test ! -e " & quoted form of target & "; then ditto " & quoted form of root & " " & quoted form of target & "; else test -f " & quoted form of (target & "/Contents/Resources/client/terminal-chat-app") & "; fi"
 end if
-set installer to target & "/Contents/Resources/client/install.sh"
+set installer to root & "Contents/Resources/client/install.sh"
 tell application "Terminal"
     activate
-    do script "if test -x " & quoted form of launcher & "; then " & quoted form of launcher & "; else sh " & quoted form of installer & " --launch; fi"
+    do script "if test -L " & quoted form of launcher & "; then echo 'Unsafe launcher'; elif test -x " & quoted form of launcher & "; then grep -Fxq '# managed by terminal-chat-v1' " & quoted form of launcher & " && " & quoted form of launcher & "; else sh " & quoted form of installer & " --launch; fi"
 end tell
 '''
     with tempfile.TemporaryDirectory() as temp:
@@ -85,6 +87,7 @@ end tell
         subprocess.run(["osacompile", "-o", app, "-e", script], check=True)
         client = app / "Contents/Resources/client"
         client.mkdir()
+        (client/"terminal-chat-app").write_text("org.termchat.endpoint")
         for name in payload:
             shutil.copy2(name, client)
         identity = os.environ.get("MAC_SIGN_IDENTITY")

@@ -80,3 +80,12 @@ class Restrictions(unittest.TestCase):
             self.assertIn(flag, command)
         check = subprocess.run(command[:1]+["-G"]+command[1:], capture_output=True, check=True)
         self.assertIn(b"stricthostkeychecking true", check.stdout.replace(b"checking yes", b"checking true"))
+
+    def test_live_revocation(self):
+        import socket
+        import transport
+        a, b = socket.socketpair()
+        with a, b:
+            with self.assertRaises(PermissionError):
+                transport.pump(a.fileno(), 1, lambda: False)
+            self.assertTrue(os.get_blocking(a.fileno()))
