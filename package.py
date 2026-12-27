@@ -104,7 +104,7 @@ end tell
 
 def build():
     out.mkdir(exist_ok=True)
-    if sys.platform == "darwin":
+    if sys.platform == "darwin" and sys.argv[1:] != ["linux"]:
         mac()
         return
     with zipfile.ZipFile(out / (prefix + "-update.zip"), "w") as z:

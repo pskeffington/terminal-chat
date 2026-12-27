@@ -68,3 +68,17 @@ class Install(unittest.TestCase):
         self.env["HOME"] = str(alias)
         self.call(sys.executable, "-I", "deploy.py", "install")
         self.call(self.bin, "install")
+
+    def test_inventory_signatures(self):
+        import release
+        signer = self.home/"key"
+        self.call("ssh-keygen", "-q", "-N", "", "-t", "ed25519", "-f", signer)
+        pin = signer.with_suffix(".pub")
+        pin.write_text(" ".join(pin.read_text().split()[:2]))
+        item = self.home/"fixture"
+        item.write_text("sample")
+        sums = self.home/"SHA256SUMS"
+        sums.write_bytes(release.checksums([item]))
+        release.sign([item, sums], signer, pin)
+        item.write_text("modified")
+        self.assertNotEqual(sums.read_bytes(), release.checksums([item]))

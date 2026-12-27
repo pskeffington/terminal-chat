@@ -1,0 +1,66 @@
+name: Signed release candidate
+on:
+  workflow_dispatch:
+    inputs:
+      validation_run:
+        description: Successful validate run for this main commit
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require successful CI at the selected commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.validation_run }}
+        run: |
+          set -eu
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" |
+            jq -e --arg sha "$GITHUB_SHA" '.head_sha==$sha and .conclusion=="success" and .event=="push" and .path==".github/workflows/validate.yml"'
+  candidate:
+    needs: verify
+    environment: terminal-chat-release
+    runs-on: [self-hosted, macOS, ARM64, terminal-chat-release]
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      TC_CI_RUN: ${{ inputs.validation_run }}
+      TC_DOSSIER: ${{ vars.TC_DOSSIER }}
+      TC_APPROVERS: ${{ vars.TC_APPROVERS }}
+      TC_SIGNER: ${{ vars.TC_SIGNER }}
+      MAC_SIGN_IDENTITY: ${{ vars.MAC_SIGN_IDENTITY }}
+      NOTARY_PROFILE: ${{ vars.NOTARY_PROFILE }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify signed approval and build versioned packages
+        env:
+          RELEASE_PIN: ${{ vars.TC_RELEASE_PUBLIC_KEY }}
+        run: |
+          set -eu
+          python3 release.py authorize
+          test -n "$MAC_SIGN_IDENTITY" && test -n "$NOTARY_PROFILE" && test -n "$RELEASE_PIN" || exit 1
+          printf '%s\n' "$RELEASE_PIN" > release.pub
+          python3 package.py linux
+          python3 package.py
+          hdiutil verify dist/*.dmg
+          xcrun stapler validate dist/*.dmg
+          codesign --verify --strict dist/*.dmg
+          python3 release.py sign
+          (cd dist && shasum -a 256 -c SHA256SUMS)
+      - name: Publish signed candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          version="$(cat VERSION)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-rc[0-9]+$ ]]
+          gh release create "v$version" --target "$GITHUB_SHA" --prerelease --title "Terminal Chat $version" --generate-notes dist/*
