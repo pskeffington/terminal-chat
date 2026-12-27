@@ -8,7 +8,15 @@ terminal-chat/2 protocol as the command line.
 pending release approval and physical validation. Do not install unsigned
 CI builds on production systems.
 
-## Desktop setup
+## Terminal room roadmap
+
+The [roadmap](ROADMAP.md) moves interactive chat into the current Bash
+terminal. The planned screen combines a live transcript, participant list
+and fixed input line for people and DOTs sharing a room. The current
+candidate still uses Tk by default. For shell commands available today,
+see [Terminal and automation](#terminal-and-automation).
+
+## Desktop setup for the current candidate
 
 Once a signed release is available, verify it as described in the
 [deployment guide](docs/deployment.md). Use the same release on both devices.
