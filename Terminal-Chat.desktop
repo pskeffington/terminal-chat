@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=Install Terminal Chat
+Type=Application
+Terminal=true
+Exec=sh -c "exec sh \"$(dirname \"$1\")/install.sh\" --launch" sh %k
+Icon=utilities-terminal
+Categories=Network;Chat;
