@@ -38,10 +38,10 @@ AllowUsers {user}
 AuthenticationMethods publickey
 PasswordAuthentication no
 KbdInteractiveAuthentication no
-UsePAM no
+UsePAM yes
 StrictModes yes
 PermitRootLogin no
-LogLevel ERROR
+LogLevel VERBOSE
 """)
     run("sudo", "-n", "/usr/sbin/sshd", "-t", "-f", config)
     with patch.object(deploy, "CURRENT", folder/".local/share/terminal-chat/current"):
