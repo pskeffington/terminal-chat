@@ -48,7 +48,8 @@ def pair(args):
 def main():
     args = sys.argv[1:]
     if args in (["--help"], ["-h"]):
-        print("""termchat                      Open the desktop application
+        print("""termchat                      Join Pi-Chat in this terminal
+pi-chat [--json] | pi-connector | termchat desktop
 termchat install | setup | status | doctor | devices
 termchat [--json] host | join [DEVICE_FINGERPRINT]
 termchat pair [invite|CARD] [LOCAL_ADDRESS] | pair discover
@@ -57,7 +58,10 @@ termchat service login | service headless /path/to/DOT | service off
 termchat update ZIP | update --rollback
 termchat uninstall [--purge-credentials]""")
         return
-    if not args:
+    if not args or args[0] in ("pi-chat", "pi-connector"):
+        import pi_chat
+        return pi_chat.main(args or ["pi-chat"])
+    if args == ["desktop"]:
         import interface
         return interface.launch()
     if args[0] == "service" and len(args) in (2, 3):

@@ -35,7 +35,7 @@ def validate(handler):
 
 def definition(handler=None):
     validate(handler)
-    command = [str(BIN)] + (["run-dot", handler] if handler else [])
+    command = [str(BIN)] + (["run-dot", handler] if handler else ["desktop"])
     if sys.platform == "darwin":
         return plistlib.dumps(dict(Label=LABEL, ProgramArguments=command, RunAtLoad=True,
                                    KeepAlive=bool(handler), ThrottleInterval=10,
@@ -89,7 +89,7 @@ def configure(mode, handler=None):
             manager("launchctl", "bootstrap", domain, str(path))
     elif data:
         manager("systemctl", "--user", "daemon-reload")
-        manager("systemctl", "--user", "enable", *(["--now"] if handler else []), path.name)
+        manager("systemctl", "--user", "enable", *(["--now"] if handler else ["desktop"]), path.name)
 
 
 def stop(child):

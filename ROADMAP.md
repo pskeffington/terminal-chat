@@ -5,8 +5,16 @@ Run `termchat` from Bash on either machine. Stay in that terminal until
 you leave the room and return to the same shell. IRC is the interaction
 model. Keep OpenSSH and the existing DOT interface.
 
-The current candidate uses Tk and supports two endpoints. The milestones
-below are planned work. They supersede desktop-first launch requirements.
+## Pi-Chat preview
+
+[Pi-Chat](PI_CHAT.md) is the primary shared-room path. One foreground
+Pi connector serves #lan through the paired SSH gate. Clients look up
+pi-connector.local using OS mDNS. Preserve JSON Lines and legacy two-peer
+commands. Validate this path before expanding room scope.
+
+The milestones below are acceptance targets. Remaining work includes
+guided first pairing, human and DOT role labels, agent reply budgets,
+cross-device tests and signed upgrades. Desktop-first launch is retired.
 
 ## M11 — Make the terminal the default
 
