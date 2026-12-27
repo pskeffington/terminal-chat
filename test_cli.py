@@ -45,3 +45,16 @@ sys.exit(chat.cli())
         self.assertEqual(result.returncode, 3)
         self.assertFalse(result.stdout)
         self.assertEqual(json.loads(result.stderr)["category"], "protocol")
+
+    def test_child_reaped_after_invalid_handshake(self):
+        import os
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "child")
+            result = self.join(f"open({path!r}, 'w').write(str(os.getpid()));"
+                               "print('wrong',flush=True);sys.stdin.read()")
+            self.assertEqual(result.returncode, 3)
+            with open(path) as stream:
+                pid = int(stream.read())
+            with self.assertRaises(ProcessLookupError):
+                os.kill(pid, 0)

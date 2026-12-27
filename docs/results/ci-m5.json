@@ -1,0 +1,134 @@
+[
+  {
+    "job": 161000829398,
+    "socketpair": {
+      "confirmed_messages": 100000,
+      "seconds": 1.7584243809999407,
+      "msg_s": 56869,
+      "ack_us": {
+        "p50": 129.011,
+        "p95": 196.747,
+        "p99": 227.554
+      },
+      "child_cpu_s": 3.122172,
+      "peak_child_rss_kib": 9732
+    },
+    "ssh": null,
+    "metadata": {
+      "python": "3.9.25",
+      "os": "Linux",
+      "kernel": "7.0.0-1020-azure",
+      "arch": "x86_64",
+      "head": "97374636cde1004320feb057943b628634a6d47b",
+      "source": {
+        "session.py": "cbb06c9f5049390826ad63ee8e787e052918c8aab414e3256b9dcbb8ba95b2a2",
+        "chat.py": "2f631d2e5537730dd44005fa151128127134cdfa21dc1ce6554562e36a1b593f",
+        "bench.py": "100921a60648f16d2fd0b96393517390c215ad6036799714ef5a6368de304ae9",
+        "transport.py": "480e50cf14a3b62422dbd89ba27ebafaa71928e875ecd125c5ab784d8a8b8fb2"
+      }
+    },
+    "frames_s": {
+      "1": 779936,
+      "512": 11611249
+    }
+  },
+  {
+    "job": 161000829533,
+    "socketpair": {
+      "confirmed_messages": 100000,
+      "seconds": 0.5646853749999963,
+      "msg_s": 177090,
+      "ack_us": {
+        "p50": 62.459,
+        "p95": 157.417,
+        "p99": 233.542
+      },
+      "child_cpu_s": 0.880342,
+      "peak_child_rss_kib": 14448
+    },
+    "ssh": null,
+    "metadata": {
+      "python": "3.15.3",
+      "os": "Darwin",
+      "kernel": "24.6.0",
+      "arch": "arm64",
+      "head": "97374636cde1004320feb057943b628634a6d47b",
+      "source": {
+        "session.py": "cbb06c9f5049390826ad63ee8e787e052918c8aab414e3256b9dcbb8ba95b2a2",
+        "chat.py": "2f631d2e5537730dd44005fa151128127134cdfa21dc1ce6554562e36a1b593f",
+        "bench.py": "100921a60648f16d2fd0b96393517390c215ad6036799714ef5a6368de304ae9",
+        "transport.py": "480e50cf14a3b62422dbd89ba27ebafaa71928e875ecd125c5ab784d8a8b8fb2"
+      }
+    },
+    "frames_s": {
+      "1": 2429328,
+      "512": 18786486
+    }
+  },
+  {
+    "job": 161000829539,
+    "socketpair": {
+      "confirmed_messages": 100000,
+      "seconds": 0.753822625,
+      "msg_s": 132657,
+      "ack_us": {
+        "p50": 73.375,
+        "p95": 92.083,
+        "p99": 104.208
+      },
+      "child_cpu_s": 1.171668,
+      "peak_child_rss_kib": 9424
+    },
+    "ssh": null,
+    "metadata": {
+      "python": "3.9.13",
+      "os": "Darwin",
+      "kernel": "24.6.0",
+      "arch": "arm64",
+      "head": "97374636cde1004320feb057943b628634a6d47b",
+      "source": {
+        "session.py": "cbb06c9f5049390826ad63ee8e787e052918c8aab414e3256b9dcbb8ba95b2a2",
+        "chat.py": "2f631d2e5537730dd44005fa151128127134cdfa21dc1ce6554562e36a1b593f",
+        "bench.py": "100921a60648f16d2fd0b96393517390c215ad6036799714ef5a6368de304ae9",
+        "transport.py": "480e50cf14a3b62422dbd89ba27ebafaa71928e875ecd125c5ab784d8a8b8fb2"
+      }
+    },
+    "frames_s": {
+      "1": 1456381,
+      "512": 15496438
+    }
+  },
+  {
+    "job": 161000829716,
+    "socketpair": {
+      "confirmed_messages": 100000,
+      "seconds": 0.787560993999989,
+      "msg_s": 126974,
+      "ack_us": {
+        "p50": 56.465,
+        "p95": 62.043,
+        "p99": 70.717
+      },
+      "child_cpu_s": 1.479084,
+      "peak_child_rss_kib": 23208
+    },
+    "ssh": null,
+    "metadata": {
+      "python": "3.15.2",
+      "os": "Linux",
+      "kernel": "7.0.0-1020-azure",
+      "arch": "x86_64",
+      "head": "97374636cde1004320feb057943b628634a6d47b",
+      "source": {
+        "session.py": "cbb06c9f5049390826ad63ee8e787e052918c8aab414e3256b9dcbb8ba95b2a2",
+        "chat.py": "2f631d2e5537730dd44005fa151128127134cdfa21dc1ce6554562e36a1b593f",
+        "bench.py": "100921a60648f16d2fd0b96393517390c215ad6036799714ef5a6368de304ae9",
+        "transport.py": "480e50cf14a3b62422dbd89ba27ebafaa71928e875ecd125c5ab784d8a8b8fb2"
+      }
+    },
+    "frames_s": {
+      "1": 1980393,
+      "512": 23231168
+    }
+  }
+]

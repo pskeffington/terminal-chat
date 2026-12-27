@@ -26,3 +26,15 @@ jobs:
           python -m unittest discover -v
       - name: Validate 100000 bidirectional messages
         run: python bench.py --count 50000
+      - name: Check out the fixed pre-optimization benchmark
+        uses: actions/checkout@v5
+        with:
+          ref: 9249e46f92f5712e9fc9ed1c2105d00e603d6c38
+          path: baseline
+          persist-credentials: false
+      - name: Compare on the same runner
+        run: |
+          for trial in 1 2 3; do
+            (cd baseline && python bench.py)
+            python bench.py
+          done
