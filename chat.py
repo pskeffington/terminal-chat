@@ -76,9 +76,13 @@ def main():
                "-oServerAliveCountMax=3", "-oEscapeChar=none",
                "-oBatchMode=" + ("yes" if args.json else "no"),
                args.destination, "python3 ~/github/terminal-chat/chat.py bridge", args.room]
+    connect(command, args.json)
+
+
+def connect(command, machine):
     with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as ssh:
         try:
-            session(ssh.stdout.fileno(), ssh.stdin.fileno(), args.json)
+            session(ssh.stdout.fileno(), ssh.stdin.fileno(), machine)
         finally:
             ssh.stdin.close()
             try:
@@ -94,10 +98,10 @@ def interrupted(signum, frame):
     raise KeyboardInterrupt
 
 
-def cli():
+def cli(action=main):
     signal.signal(signal.SIGTERM, interrupted)
     try:
-        main()
+        action()
         return 0
     except (OSError, ValueError, KeyboardInterrupt) as error:
         if isinstance(error, InvalidInput):

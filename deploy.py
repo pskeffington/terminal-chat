@@ -70,7 +70,9 @@ def identity():
             os.rename(d, dest)
     private(dest)
     key = dest / "device"
-    if key.is_symlink() or key.stat().st_mode & 0o077 or not (dest / "device.pub").is_file():
+    if key.stat().st_mode & 0o077 or any(
+            f.is_symlink() or not f.is_file() or f.stat().st_uid != os.getuid()
+            for f in (key, dest / "device.pub")):
         raise PermissionError("Unsafe or incomplete identity. Restore it or explicitly rotate.")
 
 
@@ -153,6 +155,14 @@ def update(archive):
                 raise ValueError("Invalid update contents")
             for name in FILES:
                 (Path(d) / name).write_bytes(z.read(name))
+        def version(path):
+            text = (path/"VERSION").read_text().strip()
+            match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:-rc(\d+))?", text)
+            if not match:
+                raise ValueError("Malformed version")
+            return (*map(int, match.groups()[:3]), match[4] is None, int(match[4] or 0))
+        if version(Path(d)) <= version(CURRENT):
+            raise ValueError("Update must be newer than the installed release")
         install(Path(d))
 
 

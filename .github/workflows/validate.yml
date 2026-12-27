@@ -38,3 +38,13 @@ jobs:
             (cd baseline && python bench.py)
             python bench.py
           done
+  ssh:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: |
+          sudo install -d -m 0755 /run/sshd
+          python3 ssh_integration.py

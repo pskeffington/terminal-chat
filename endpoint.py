@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import deploy
 import chat
 import pairing
+import access
 import subprocess
 
 
@@ -16,6 +17,7 @@ def status():
     print("Client:", shutil.which("ssh") or "missing")
     print("Server:", shutil.which("sshd") or "check system SSH service")
     print("Identity:", "ready" if (deploy.STATE / "identity/device.pub").exists() else "missing")
+    print("Restricted service:", "configured" if access.service() else "setup required")
     print("Trusted devices:", len(pairing.load()["peers"]))
     if pairing.HOST_KEY.exists():
         print(pairing.describe(pairing.local()))
@@ -33,6 +35,7 @@ def pair(args):
         return
     token = (pairing.invite(address) if not args or args[0] == "invite"
              else pairing.accept(args[0], approve, address))
+    access.synchronize()
     if token:
         print(token)
         if sys.stdout.isatty() and shutil.which("qrencode"):
@@ -43,9 +46,28 @@ def pair(args):
 
 def main():
     args = sys.argv[1:]
+    if len(args) == 2 and args[0] == "gate":
+        access.gate(args[1])
+        return
+    machine = args[:1] == ["--json"]
+    mode = args[1:] if machine else args
+    if mode == ["host"]:
+        return chat.cli(lambda: access.host(machine))
+    if len(mode) in (1, 2) and mode[0] == "join":
+        def connect():
+            peers = pairing.load()["peers"]
+            if len(mode) == 1 and len(peers) != 1:
+                raise chat.InvalidInput("Specify one device fingerprint")
+            access.join(mode[1] if len(mode) > 1 else next(iter(peers)), machine)
+        return chat.cli(connect)
     if args == ["install"]:
         deploy.install()
-    elif args in (["status"], ["doctor"], ["setup"]):
+    elif args == ["setup"]:
+        access.setup()
+        status()
+    elif args == ["rotate", "--confirm"]:
+        access.rotate()
+    elif args in (["status"], ["doctor"]):
         status()
     elif args and args[0] == "pair":
         pair(args[1:])
@@ -54,11 +76,13 @@ def main():
             print(pairing.describe(peer))
     elif len(args) == 2 and args[0] == "revoke":
         pairing.revoke(args[1])
+        access.synchronize()
     elif args == ["update", "--rollback"]:
         deploy.rollback()
     elif len(args) == 2 and args[0] == "update":
         deploy.update(args[1])
     elif args in (["uninstall"], ["uninstall", "--purge-credentials"]):
+        access.disable()
         deploy.uninstall(len(args) == 2)
     else:
         return chat.cli()
