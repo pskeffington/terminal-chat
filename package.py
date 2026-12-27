@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 import os
+import plistlib
 import shutil
 import subprocess
 import sys
@@ -92,6 +93,12 @@ end tell
         folder = Path(temp)
         app = folder / "Terminal Chat.app"
         subprocess.run(["osacompile", "-o", app, "-e", script], check=True)
+        info = app/"Contents/Info.plist"
+        metadata = plistlib.loads(info.read_bytes())
+        metadata.update(CFBundleIdentifier="org.termchat.installer",
+                        CFBundleShortVersionString=version.split("-")[0],
+                        NSAppleEventsUsageDescription="Open Terminal for the local installer and app.")
+        info.write_bytes(plistlib.dumps(metadata))
         client = app / "Contents/Resources/client"
         client.mkdir()
         (client/"terminal-chat-app").write_text("org.termchat.endpoint")
@@ -99,8 +106,12 @@ end tell
             shutil.copy2(name, client)
         identity = os.environ.get("MAC_SIGN_IDENTITY")
         if identity:
+            entitlement = folder/"automation.plist"
+            entitlement.write_bytes(plistlib.dumps({"com.apple.security.automation.apple-events": True}))
             subprocess.run(["codesign", "--force", "--timestamp", "--options", "runtime",
-                            "--sign", identity, app], check=True)
+                            "--entitlements", entitlement, "--sign", identity, app], check=True)
+            entitlement.unlink()
+            subprocess.run(["codesign", "--verify", "--strict", app], check=True)
         image = out / (prefix + "-arm64.dmg")
         subprocess.run(["hdiutil", "create", "-fs", "HFS+", "-volname", "Terminal Chat",
                         "-srcfolder", folder, image], check=True)
