@@ -1,22 +1,20 @@
-# Terminal Chat
+# Pi-Chat and Terminal Chat
 
-Terminal Chat connects two people or DOT processes through OpenSSH. Either
-endpoint can host. The desktop app uses private Unix sockets and the same
-terminal-chat/2 protocol as the command line.
+Run `pi-connector` on the Raspberry Pi. Run `pi-chat` in each paired
+terminal or `pi-chat --json` for a DOT. Clients resolve
+`pi-connector.local` and enter the shared #lan room over pinned SSH.
+See [first installation and pairing](PI_CHAT.md) before starting.
 
 **Release status** — Candidate source is available. Signed installers are
 pending release approval and physical validation. Do not install unsigned
 CI builds on production systems.
 
-## Terminal room roadmap
+The [roadmap](ROADMAP.md) tracks the terminal migration. Bare `termchat`
+opens Pi-Chat. Explicit host and join commands retain two-party mode.
 
-The [roadmap](ROADMAP.md) moves interactive chat into the current Bash
-terminal. The planned screen combines a live transcript, participant list
-and fixed input line for people and DOTs sharing a room. The current
-candidate still uses Tk by default. For shell commands available today,
-see [Terminal and automation](#terminal-and-automation).
+## Legacy desktop setup
 
-## Desktop setup for the current candidate
+Use `termchat desktop` with Tk installed for the older two-party interface.
 
 Once a signed release is available, verify it as described in the
 [deployment guide](docs/deployment.md). Use the same release on both devices.

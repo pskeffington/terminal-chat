@@ -176,13 +176,14 @@ def disable():
 
 def gate(key):
     deploy.private(STATE)
-    if os.environ.get("SSH_ORIGINAL_COMMAND") != COMMAND or os.environ.get("SSH_TTY"):
+    request = os.environ.get("SSH_ORIGINAL_COMMAND")
+    if request not in (COMMAND, "pi-chat-v1") or os.environ.get("SSH_TTY"):
         raise PermissionError("Only the restricted chat bridge is permitted")
     if not service() or key not in pairing.load()["peers"]:
         raise PermissionError("Unknown or revoked device")
     with socket.socket(socket.AF_UNIX) as sock:
         sock.settimeout(5)
-        sock.connect(str(ROOM))
+        sock.connect(str(STATE / "pi.sock" if request == "pi-chat-v1" else ROOM))
         sock.setblocking(True)
         write(sock.fileno(), key.encode()+b"\n")
         chat.pump(sock.fileno(), chat.TIMEOUT,

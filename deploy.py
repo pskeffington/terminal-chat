@@ -21,7 +21,7 @@ STATE = HOME / ".config/terminal-chat"
 BIN = HOME / ".local/bin/termchat"
 DESKTOP = HOME / ".local/share/applications/Terminal-Chat.desktop"
 FILES = ("VERSION", "chat.py", "session.py", "transport.py", "deploy.py", "endpoint.py",
-         "pairing.py", "access.py", "interface.py", "services.py")
+         "pairing.py", "access.py", "interface.py", "services.py", "pi_chat.py")
 OWNER = "# managed by terminal-chat-v1"
 
 
@@ -81,9 +81,11 @@ def launchers():
         raise ValueError("Unsupported home path for secure launcher")
     result = {BIN: ("#!/bin/sh\n" + OWNER + "\nexec " + shlex.quote(sys.executable)
                     + ' -I ' + str(CURRENT / "endpoint.py") + ' "$@"\n')}
+    for alias in ("pi-chat", "pi-connector"):
+        result[BIN.with_name(alias)] = result[BIN].replace(' "$@"', ' ' + alias + ' "$@"')
     if sys.platform != "darwin":
         result[DESKTOP] = ("[Desktop Entry]\n" + OWNER + "\nName=Terminal Chat\n"
-                           f"Type=Application\nExec={BIN}\nTerminal=false\n"
+                           f"Type=Application\nExec={BIN}\nTerminal=true\n"
                            "Icon=utilities-terminal\nCategories=Network;Chat;\n")
     return result
 
