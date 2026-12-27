@@ -1,9 +1,10 @@
 """Symmetric line protocol for terminal-chat endpoints."""
 import json
 import os
-from transport import HIGH, Output, nonblocking, wait
 from collections import deque
 import time
+
+from transport import HIGH, Output, nonblocking, wait
 
 LIMIT = 4096
 HELLO = b"terminal-chat/2"
@@ -60,22 +61,54 @@ def event(machine, kind, **fields):
     write(1, render(machine, kind, **fields))
 
 
+class InvalidInput(ValueError):
+    pass
+
+
+def payload(line, machine):
+    try:
+        if not machine:
+            line.decode()
+            return line
+        obj = json.loads(line.decode())
+        if not isinstance(obj, dict) or not isinstance(obj.get("text"), str):
+            raise InvalidInput('Expected {"text":"..."}')
+        data = obj["text"].encode()
+        if b"\n" in data or len(data) > LIMIT:
+            raise InvalidInput("Expected one line up to 4096 bytes")
+        return data
+    except InvalidInput:
+        raise
+    except (ValueError, RecursionError) as exc:
+        raise InvalidInput("Invalid UTF-8 or JSON") from exc
+
+
 def session(reader, writer, machine=False):
-    with nonblocking(writer, 1):
-        run(reader, Output(writer, TIMEOUT), Output(1, TIMEOUT), machine)
+    outstanding = deque()
+    try:
+        with nonblocking(writer, 1):
+            run(reader, Output(writer, TIMEOUT), Output(1, TIMEOUT), machine, outstanding)
+    except (OSError, ValueError, KeyboardInterrupt) as error:
+        error.unconfirmed = len(outstanding)
+        raise
 
 
-def run(reader, wire, display, machine):
+def run(reader, wire, display, machine, outstanding):
     queue = deque()
     local, remote = bytearray(), bytearray()
     sent = received = acked = 0
     ready = closing = peer_closed = False
     finished = final_sent = False
-    outstanding = deque()
     deadline = time.monotonic() + TIMEOUT
 
     def send(frame):
         wire.put(frame + b"\n")
+
+    transmitted = 0
+
+    def written():
+        nonlocal transmitted
+        transmitted += 1
 
     def acknowledge():
         send(b"A")
@@ -117,7 +150,7 @@ def run(reader, wire, display, machine):
                     received += 1
                     display.put(render(machine, "message", id=received, text=frame[2:].decode()),
                                 acknowledge)
-                elif frame == b"A" and acked < sent:
+                elif frame == b"A" and acked < transmitted:
                     acked += 1
                     outstanding.popleft()
                     display.put(render(machine, "delivered", id=acked))
@@ -140,7 +173,10 @@ def run(reader, wire, display, machine):
                         local.clear()
                     queue.append(None)
                 else:
-                    queue.extend(lines(local, data, LIMIT * 6 + 128 if machine else LIMIT))
+                    try:
+                        queue.extend(lines(local, data, LIMIT * 6 + 128 if machine else LIMIT))
+                    except ValueError as exc:
+                        raise InvalidInput("Input line too long") from exc
             while queue and sent - acked < WINDOW and wire.size < HIGH and display.size < HIGH:
                 line = queue.popleft()
                 if line is None or (not machine and line == b"/quit"):
@@ -148,20 +184,12 @@ def run(reader, wire, display, machine):
                     send(b"Q")
                     deadline = time.monotonic() + TIMEOUT
                     break
-                if machine:
-                    obj = json.loads(line.decode())
-                    if not isinstance(obj, dict) or not isinstance(obj.get("text"), str):
-                        raise ValueError('Expected {"text":"..."}')
-                    line = obj["text"].encode()
-                    if b"\n" in line or len(line) > LIMIT:
-                        raise ValueError("Expected one line up to 4096 bytes")
-                elif line == b"/help":
+                if not machine and line == b"/help":
                     display.put(b"/quit disconnects. // sends a literal slash.\n")
                     continue
-                elif line.startswith(b"//"):
+                if not machine and line.startswith(b"//"):
                     line = line[1:]
-                if not machine:
-                    line.decode()
+                line = payload(line, machine)
                 outstanding.append(time.monotonic() + TIMEOUT)
-                send(b"M " + line)
+                wire.put(b"M " + line + b"\n", written)
                 sent += 1

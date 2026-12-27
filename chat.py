@@ -1,14 +1,17 @@
 """One conversation over an existing, trusted SSH account."""
 import argparse
+import json
 import os
 import re
+import signal
 import socket
 import stat
 import subprocess
 import sys
 import tempfile
 
-from session import event, session, TIMEOUT
+from session import InvalidInput, TIMEOUT, event, session
+from transport import nonblocking
 from transport import pump
 
 
@@ -31,8 +34,13 @@ def bridge(fd):
     pump(fd, TIMEOUT)
 
 
+class Parser(argparse.ArgumentParser):
+    def error(self, message):
+        raise InvalidInput(message)
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = Parser(description=__doc__)
     parser.add_argument("--json", action="store_true", help="JSON Lines for DOTs")
     modes = parser.add_subparsers(dest="mode", required=True)
     modes.add_parser("host")
@@ -78,13 +86,43 @@ def main():
             except subprocess.TimeoutExpired:
                 ssh.kill()
                 ssh.wait()
-        raise SystemExit(ssh.returncode)
+        if ssh.returncode:
+            raise ConnectionError("SSH process failed")
+
+
+def interrupted(signum, frame):
+    raise KeyboardInterrupt
+
+
+def cli():
+    signal.signal(signal.SIGTERM, interrupted)
+    try:
+        main()
+        return 0
+    except (OSError, ValueError, KeyboardInterrupt) as error:
+        if isinstance(error, InvalidInput):
+            code, category = 2, "input"
+        elif isinstance(error, TimeoutError):
+            code, category = 4, "timeout"
+        elif isinstance(error, OSError):
+            code, category = 5, "transport"
+        elif isinstance(error, KeyboardInterrupt):
+            code, category = 130, "interrupted"
+        else:
+            code, category = 3, "protocol"
+        count = getattr(error, "unconfirmed", 0)
+        if "--json" in sys.argv:
+            message = json.dumps(dict(event="error", category=category,
+                                      code=code, unconfirmed=count))
+        else:
+            message = f"{category}: {error} ({count} unconfirmed)"
+        try:
+            with nonblocking(2):
+                os.write(2, (message + "\n").encode())
+        except OSError:
+            pass
+        return code
 
 
 if __name__ == "__main__":
-    try:
-        main()
-    except KeyboardInterrupt:
-        sys.exit(130)
-    except (OSError, ValueError) as error:
-        sys.exit(str(error))
+    sys.exit(cli())
