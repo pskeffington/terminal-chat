@@ -119,11 +119,38 @@ class App:
 
     def devices(self):
         self.clear("Trusted devices")
-        for key, peer in pairing.load()["peers"].items():
-            ttk.Label(self.frame, text=pairing.describe(peer)).pack(anchor="w", pady=5)
-            self.button("Join "+peer["address"], lambda k=key: self.start(["join", k]))
-            self.button("Revoke", lambda k=key: self.revoke(k))
+        peers = pairing.load()["peers"]
+        keys = list(peers)
+        if keys:
+            choices = ttk.Combobox(self.frame, state="readonly",
+                values=[peers[k]["address"]+"   "+k for k in keys])
+            choices.pack(fill="x")
+            choices.current(0)
+            selected = lambda: keys[choices.current()]
+            info = tk.StringVar(value=pairing.describe(peers[selected()]))
+            choices.bind("<<ComboboxSelected>>", lambda _: info.set(pairing.describe(peers[selected()])))
+            ttk.Label(self.frame, textvariable=info).pack(anchor="w", pady=10)
+            self.button("Join", lambda: self.start(["join", selected()]))
+            self.button("Change address", lambda: self.address(selected()))
+            self.button("Revoke", lambda: self.revoke(selected()))
+        else:
+            self.button("Pair Device", self.pair)
         self.button("Back", self.home)
+
+    def address(self, key):
+        names = []
+        if messagebox.askyesno("Discovery", "Look up optional mDNS suggestions?"):
+            names = pairing.discover()
+        value = simpledialog.askstring("Change address", "Hostname or IP. Host key remains pinned."
+                                       + "\n" + "\n".join(names[:10]))
+        if value:
+            with pairing.locked():
+                db = pairing.load()
+                device = db["peers"][key]
+                device["address"] = value
+                pairing.validate(device)
+                pairing.save(db)
+            self.devices()
 
     def revoke(self, key):
         if messagebox.askyesno("Revoke device", "Deny future connections from "+key+"?"):
@@ -212,7 +239,10 @@ class App:
             args = [deploy.BIN, "uninstall"]
             if messagebox.askyesno("Remove credentials", "Permanently erase app keys and trusted devices?"):
                 args.append("--purge-credentials")
-            self.change(lambda: subprocess.run(args, check=True))
+            subprocess.run(args, check=True)
+            messagebox.showinfo("Removed", "User installation removed. Remove the system package "
+                                 "or installer app separately if present.")
+            self.root.destroy()
 
     def doctor(self):
         result = subprocess.run([deploy.BIN, "doctor"], capture_output=True, text=True, timeout=15)

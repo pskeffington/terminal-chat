@@ -47,6 +47,16 @@ def pair(args):
 
 def main():
     args = sys.argv[1:]
+    if args in (["--help"], ["-h"]):
+        print("""termchat                      Open the desktop application
+termchat install | setup | status | doctor | devices
+termchat [--json] host | join [DEVICE_FINGERPRINT]
+termchat pair [invite|CARD] [LOCAL_ADDRESS] | pair discover
+termchat revoke DEVICE_FINGERPRINT | rotate --confirm
+termchat service login | service headless /path/to/DOT | service off
+termchat update ZIP | update --rollback
+termchat uninstall [--purge-credentials]""")
+        return
     if not args:
         import interface
         return interface.launch()
@@ -98,7 +108,7 @@ def main():
         access.disable()
         deploy.uninstall(len(args) == 2)
     else:
-        return chat.cli()
+        raise ValueError("Invalid endpoint command. See termchat --help.")
 
 
 if __name__ == "__main__":

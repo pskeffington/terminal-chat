@@ -82,3 +82,6 @@ jobs:
       - name: Check systemd restart on disposable Linux host
         if: matrix.os == 'ubuntu-24.04'
         run: python service_smoke.py
+      - name: Exercise LaunchAgent lifecycle
+        if: runner.os == 'macOS'
+        run: python launchd_smoke.py
