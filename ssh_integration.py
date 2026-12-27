@@ -74,10 +74,12 @@ LogLevel VERBOSE
                 raise TimeoutError("host startup")
             if json.loads(endpoint.stdout.readline())["event"] != "waiting":
                 raise RuntimeError("host not waiting")
-            result = subprocess.run(cmd, input=b"terminal-chat/2\nM ping\nQ\nF\n",
-                                    capture_output=True, timeout=15)
-            if result.returncode or sorted(result.stdout.splitlines()) != sorted(
-                    [b"terminal-chat/2", b"A", b"Q", b"F"]):
+            # Use the real client state machine. Keep the SSH pipe open until
+            # both peers have exchanged Q/F and all receipts have arrived.
+            result = subprocess.run([sys.executable, "-c", "import chat,sys;chat.connect(sys.argv[1:],True)",
+                                     *cmd], input=b'{"text":"ping"}\n', capture_output=True, timeout=40)
+            if result.returncode or [json.loads(line) for line in result.stdout.splitlines()] != [
+                    dict(event="ready"), dict(event="delivered", id=1), dict(event="closed")]:
                 raise RuntimeError((result.returncode, result.stdout, result.stderr))
             if endpoint.wait(5):
                 raise RuntimeError("host exit")
