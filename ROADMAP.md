@@ -5,6 +5,29 @@ proposal. The current candidate still uses two-peer SSH and Tk. All gates
 below are open. Each gate requires the preceding gate and recorded evidence.
 Keep legacy regression checks throughout migration.
 
+## First operational priority — four stations in #general
+
+Work through M11 and M12 first. As soon as the Pi listener is ready,
+run this live check before expanding the UI, enabling DOT automation or
+starting radio work. Existing terminal IRC clients may verify the server
+while termchat room mode is under development. Record the client used.
+Repeat with termchat for G13. This checkpoint closes no release gate.
+
+1. Pi operator — start Ergo on the Pi LAN address, provision four separate
+   human accounts and restrict #general to those accounts. Verify the
+   server certificate and SASL login from each terminal. Leave SSH tunnels,
+   DOT senders and both radio adapters out of the test.
+2. Station operators — join simultaneously from the Pi 5 console, Arch,
+   Mac mini and MacBook. Confirm four distinct participants on every
+   roster. Send one unique synthetic marker per station in turn.
+3. Require all 12 cross-station deliveries exactly once, excluding self
+   echoes. Record a sender-by-receiver matrix. Disconnect the MacBook,
+   verify the other three can still exchange messages, then reconnect
+   and verify a fresh two-way exchange without replaying outbound text.
+4. Record failures and skips in the [validation record](docs/validation.md).
+   Keep the checkpoint open until all four physical stations pass. Preserve
+   the G11 DOT contract and resume G14 after G13.
+
 ## M11 — Separate transport and freeze contracts
 
 Define the outbound room adapter, connection states, queue limits, deadlines
@@ -66,7 +89,7 @@ separate approval.
 
 ## Optional Meshtastic track
 
-All radio gates are open. M16 can start during room development. G17
+All radio gates are open. Defer M16 until the four-station check passes with termchat. G17
 requires G16 and G11–G14. Later radio gates are sequential. G15 remains
 independent and is required before radio deployment. Follow the
 [adapter design](docs/architecture.md#optional-meshtastic-integration).
