@@ -69,3 +69,73 @@ exclude message bodies and credentials from evidence. A Pi outage interrupts
 all rooms. Restore the last compatible server binary, configuration and
 protected state snapshot together, respecting expiry and revocations.
 Verify membership and reconnect behavior before resuming DOT replies.
+
+## Optional Meshtastic integration
+
+Planned, disabled by default. The operator reports a LAN-connected
+[RAK WisMesh Station](https://store.rakwireless.com/products/meshtastic-gateway-raspberry-pi-wismesh-station)
+and a separate USB node on Arch. Verify both interfaces before enabling
+the [radio gates](../ROADMAP.md#optional-meshtastic-track). Neither radio
+is required for human or DOT room traffic.
+
+| Process | Connection and ownership |
+| --- | --- |
+| Pi 5 coordinator | Own routing, deduplication and outbound authorization. Join Ergo as a dedicated service account. |
+| WisMesh adapter on Pi 5 | Connect outbound to the station's existing meshtasticd [TCP API](https://python.meshtastic.org/tcp_interface.html). Confirm the configured port (default 4403), device identity and coexistence with current clients. Restrict API access to the trusted LAN coordinator. |
+| USB adapter on Arch | Open the configured stable serial path exclusively and verify the expected node ID. Connect outbound to Ergo with a distinct TLS/SASL account. Release the device on stop. |
+
+Isolate pinned [Meshtastic dependencies](https://python.meshtastic.org/)
+in optional adapter environments. Keep the standard-library client intact.
+Use private pipes locally and a restricted, history-disabled Ergo service
+room between Arch and the coordinator. Only those two accounts may join.
+No new listeners, SSH, MQTT dependency or radio reconfiguration. Suspend
+the affected route if account attribution or device identity is uncertain.
+
+### Receive and display
+
+Both adapters may receive. Map approved local channel indexes on each
+radio to a common logical channel and a restricted room such as #mesh.
+Drop unmapped traffic and inbound private messages by default. Never
+expose channel keys. Validate lengths and sanitize terminal controls.
+Publish under the coordinator account with a distinct radio origin,
+claimed node ID and gateway label. A radio name grants no LAN privileges.
+
+Collapse repeated observations by logical channel, source node and packet
+ID in a bounded, expiring cache. Keep per-receiver time, RSSI and SNR when
+available. Flag conflicting payloads or missing identifiers for review
+and exclude them from automation. Never rebroadcast received packets.
+Apply room retention limits and omit payloads and device IDs from logs.
+
+### Send and recovery
+
+Only an explicit local send action may create a radio request. Show the
+destination, channel and transmitting node before confirmation. Ordinary
+room text, private chat, #alerts and DOT replies stay on the LAN. Check
+the authenticated account, target allowlist, encoded byte limit and rate
+budget before dispatch. Reject oversized messages without truncation.
+
+Use versioned structured service records with a request ID, selected
+adapter, live session ID, expiry and destination. Require fresh sessions
+after reconnect. Accept only live coordinator requests for the current
+session. Reject expired, duplicate or malformed records and bound queues.
+Keep a bounded durable record of consumed IDs through expiry before radio
+submission. Fail closed if state is unavailable.
+
+Prefer WisMesh for transmission. Select healthy Arch for new requests
+only when the primary is unavailable and the alternate channel mapping
+is verified. Show the changed sender identity. Never retry an ambiguous
+send on either node. Distinguish rejected, submitted, unconfirmed and
+correlated destination acknowledgment where supported. IRC echo, local
+submission and overheard broadcasts never prove recipient delivery.
+Disable both adapters and revoke service accounts to roll back while
+leaving rooms and the station's existing services operational.
+
+### DOT boundary
+
+Preserve G11 and G14 and the legacy JSON Lines contract. Keep DOTs out of
+the service room. Offer radio observations only by opt-in through a
+versioned event extension with explicit provenance. Suppress automatic
+replies to all radio input. Permit a separately authorized DOT to request
+a send only through a structured operation with human confirmation bound
+to the exact request, destination and expiry. Recheck permissions at
+dispatch. Text cannot authorize or execute commands.

@@ -15,6 +15,11 @@ Ergo IRC server. Humans and DOTs will connect directly over verified TLS
 without SSH or a desktop session. The [roadmap](ROADMAP.md) defines the
 acceptance gates and preserves the [terminal layout](docs/terminal-layout.md).
 
+The optional [Meshtastic integration](docs/architecture.md#optional-meshtastic-integration)
+will use a LAN WisMesh Station and an Arch USB node. Radio transmission
+requires explicit authorization. Human and DOT rooms remain independent
+of radio availability. [G16–G20](ROADMAP.md#optional-meshtastic-track) are open.
+
 The instructions below apply to the current two-peer SSH candidate. Pi room
 mode has not been deployed or validated by this documentation change.
 

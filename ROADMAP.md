@@ -64,6 +64,58 @@ repository regression and packaging checks. Refresh deployment and security
 guides before changing defaults. Release signing and publication require
 separate approval.
 
+## Optional Meshtastic track
+
+All radio gates are open. M16 can start during room development. G17
+requires G16 and G11–G14. Later radio gates are sequential. G15 remains
+independent and is required before radio deployment. Follow the
+[adapter design](docs/architecture.md#optional-meshtastic-integration).
+
+### M16 — Verify both interfaces
+
+**G16 passes when** read-only checks identify two distinct physical nodes
+via WisMesh LAN TCP and Arch USB. Record redacted firmware and adapter
+versions, port, serial stability, compatible region, modem settings and
+channel mapping. Verify reconnect and unchanged existing services. A LAN
+ping or dashboard alone is insufficient.
+
+### M17 — Receive through the Pi
+
+**G17 passes when** each physical adapter delivers a test packet to the
+authorized terminal room. Replay paired synthetic observations through
+both adapters and require one displayed message with two receiver records.
+Test cache expiry, conflicting IDs, same text with different IDs, hostile
+control bytes, private traffic and unauthorized membership. Verify zero
+outbound radio requests and no DOT triggers.
+
+### M18 — Qualify explicit transmission
+
+**G18 passes when** an operator exchanges unique test messages in both
+directions over RF between WisMesh and Arch on an approved test channel.
+Confirm reception at the opposite radio independently of LAN echoes.
+Verify one submission per approved request and zero for ordinary chat,
+oversize input, denied targets, expired requests and rate-limit violations.
+Exercise lost acknowledgments and verify unconfirmed status without retry.
+
+### M19 — Verify failover and rollback
+
+**G19 passes when** loss of the WisMesh connection routes a fresh approved
+send through Arch once. Interrupt an in-flight submission, restart the
+coordinator, replay stale records and restore the primary. Require zero
+automatic resubmissions. Disconnect USB and then both radios. Verify
+offline status, continued human and DOT chat and clean adapter removal.
+Repeat with internet access unavailable.
+
+### M20 — Validate DOT isolation and release readiness
+
+**G20 passes when** G15 and G19 pass, legacy and room DOT fixtures remain
+green and one authorized, human-confirmed DOT request produces exactly
+one radio submission. Require zero submissions from forged labels, radio
+commands, history, self-echo, duplicate approvals, changed destinations,
+revoked accounts and stalled DOTs. Verify bounded queues, clean JSON Lines
+and no secrets or message bodies in logs. Document install and rollback
+before enabling the optional integration.
+
 ## Evidence required for closure
 
 For each gate record the revision, OS, architecture, Python and Ergo versions
