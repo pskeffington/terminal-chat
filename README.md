@@ -8,13 +8,15 @@ terminal-chat/2 protocol as the command line.
 pending release approval and physical validation. Do not install unsigned
 CI builds on production systems.
 
-## Terminal room roadmap
+## Pi-hosted rooms · planned
 
-The [roadmap](ROADMAP.md) moves interactive chat into the current Bash
-terminal. The planned screen combines a live transcript, participant list
-and fixed input line for people and DOTs sharing a room. The current
-candidate still uses Tk by default. For shell commands available today,
-see [Terminal and automation](#terminal-and-automation).
+The [architecture](docs/architecture.md) makes the Raspberry Pi the always-on
+Ergo IRC server. Humans and DOTs will connect directly over verified TLS
+without SSH or a desktop session. The [roadmap](ROADMAP.md) defines the
+acceptance gates and preserves the [terminal layout](docs/terminal-layout.md).
+
+The instructions below apply to the current two-peer SSH candidate. Pi room
+mode has not been deployed or validated by this documentation change.
 
 ## Desktop setup for the current candidate
 

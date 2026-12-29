@@ -1,64 +1,73 @@
 # Terminal Chat roadmap
 
-The product is a full-screen, keyboard-driven chat room inside the terminal.
-Run `termchat` from Bash on either machine. Stay in that terminal until
-you leave the room and return to the same shell. IRC is the interaction
-model. Keep OpenSSH and the existing DOT interface.
+The [Pi architecture](docs/architecture.md) supersedes the SSH room broker
+proposal. The current candidate still uses two-peer SSH and Tk. All gates
+below are open. Each gate requires the preceding gate and recorded evidence.
+Keep legacy regression checks throughout migration.
 
-The current candidate uses Tk and supports two endpoints. The milestones
-below are planned work. They supersede desktop-first launch requirements.
+## M11 — Separate transport and freeze contracts
 
-## M11 — Make the terminal the default
+Define the outbound room adapter, connection states, queue limits, deadlines
+and versioned DOT schema. Publish example requests, events and errors.
+Keep endpoint.py as the entry point and freeze legacy Tk.
 
-- Route interactive no-argument startup in endpoint.py to a standard-library
-  curses view. Keep painting and keyboard handling separate from transport.
-  Preserve explicit host, join, legacy CLI and headless JSON Lines commands.
-  With no TTY, show command help on stderr instead of starting a screen.
-- Provide pairing, fingerprint confirmation, trusted-device selection,
-  host and join from the keyboard. Reuse the restricted SSH gate and registry.
-  Keep one-action startup for paired devices. Launchers may open a terminal.
-  Remove Tk from the required install, launch and autostart paths. Retire
-  the desktop UI after equivalent workflows pass. No browser or GUI fallback.
-- Test with a pseudo-terminal without a display server or Tk. Verify normal
-  exit, Ctrl-C, failed connection and unexpected disconnect restore terminal
-  settings, cursor and shell prompt. Keep JSON stdout free of screen output.
+**G11 passes when** existing host, join and headless fixtures pass unchanged,
+a fake room transport exercises both UI and DOT consumers without SSH, and
+tests distinguish server acceptance, peer receipt and unconfirmed sends.
+Reject malformed, oversized and partial inputs without polluting JSON stdout.
 
-## M12 — Build the room screen
+## M12 — Bring up the Pi service
 
-- Show the room name, connection state and local identity across the top.
-  Use the center for a scrolling transcript with timestamps, nicknames and
-  distinct human, DOT and system labels. Show participants at the right.
-  Collapse the roster behind `/who` at 80×24.
-- Keep a persistent editable prompt at the bottom. Incoming messages and
-  resizes must preserve drafts, cursor position and scrollback position.
-  Support Page Up/Down, unread counts, Enter to send, /help and /quit.
-  Bound history in memory. Render untrusted text and names safely.
-- Verify two paired machines can swap roles. Exercise long Unicode lines,
-  escape sequences, rapid traffic, small windows and interrupted typing.
+Inventory ports, firewall, DNS and existing services. Pin and verify the
+ARM64 Ergo build. Supply repeatable installation, certificate provisioning,
+account revocation, service management, backup and rollback instructions.
 
-## M13 — Bring multiple DOTs and humans into one room
+**G12 passes when** the physical Pi survives a reboot and service failure,
+two authenticated clients exchange messages with SSH unavailable to them,
+and the service continues after the first client leaves. Verify only the
+approved TLS listener is added. Reject plaintext, anonymous, revoked,
+wrong-host, untrusted-CA and off-network connections. Record negotiated
+capabilities, check existing services and demonstrate rollback in isolation.
 
-- Start with one shared room per host. Add a host-side broker over private
-  Unix sockets and restricted SSH sessions. Keep the existing two-peer
-  protocol interoperable. Specify and version any new room events before
-  implementation. Do not add a public listener or require an IRC server.
-- Assign identities from authenticated sessions. Authorize room membership,
-  announce joins and departures, and implement /join, /leave and /who.
-  A nickname or room name grants no access. Isolate slow participants with
-  bounded queues. Document ordering, disconnects and delivery semantics.
-- Let independent DOT processes participate through headless JSON Lines.
-  Include sender, room and message ID in versioned room events. Treat DOT
-  output as chat text. Never execute it as shell or local slash commands.
-  Suppress self-echo triggers and rate-limit automated replies.
-- Demonstrate one human and two DOTs in the same room. Address DOT A,
-  observe its reply to DOT B and B's response in the transcript. Verify
-  attribution, no reply loop, no automatic replay and continued chat after
-  one DOT exits. Test rejected membership and a stalled consumer.
+## M13 — Deliver terminal rooms
 
-## M14 — Validate deployment on either end
+Implement the [three-pane screen](docs/terminal-layout.md) in curses.
+Support /join, /leave, /who, /help, /quit, direct messages and bounded
+scrollback. Provide help without a TTY. Preserve explicit legacy commands.
 
-Run existing regression checks plus display-free install, upgrade, pairing,
-room and uninstall tests. Verify Linux and Apple Silicon macOS over real
-SSH in both directions, then Raspberry Pi OS ARM64 over a terminal-only
-session. Record simulated, CI and physical results separately. Update
-installation docs and release packaging before promoting the terminal build.
+**G13 passes when** two machines exchange room and private messages, a third
+cannot see private traffic or restricted history, and membership changes
+update the roster. Test expiry with controlled timestamps. Capture display-free
+pseudo-terminal tests for normal and 80×24 layouts, keyboard focus, Unicode,
+escape injection, resize during typing, unread counts and scrollback.
+Verify cursor and shell restoration after quit, Ctrl-C and connection loss.
+
+## M14 — Admit independent DOTs
+
+Connect headless processes through dedicated accounts and the G11 schema.
+Enforce target permissions, attribution, duplicate suppression and reply limits.
+
+**G14 passes when** one human addresses DOT A, A replies to DOT B and B
+responds once with correct attribution. Demonstrate no trigger from history,
+self-echo, spoofed identity or repeated IDs. Verify no command execution,
+no replay after reconnect and continued human chat when a DOT stalls or
+exits. Exercise broken pipes, rate limits and revocation during a session.
+
+## M15 — Qualify deployment and recovery
+
+**G15 passes when** the MacBook (Apple Silicon), Mac mini (Intel), Arch Linux
+and Pi ARM64 participate simultaneously using the Pi server without SSH.
+Verify clean install, upgrade, restart, network interruption, certificate
+rotation, protected restore and uninstall. Confirm no duplicate sends, no
+unexpected SSH changes and no interference with other Pi services. Run the
+repository regression and packaging checks. Refresh deployment and security
+guides before changing defaults. Release signing and publication require
+separate approval.
+
+## Evidence required for closure
+
+For each gate record the revision, OS, architecture, Python and Ergo versions
+where applicable, commands, expected and observed outcomes, failures and
+skips. Separate simulations, CI and physical runs in the
+[validation record](docs/validation.md). Use synthetic fixtures and redact
+host identifiers and secrets. A skipped required check leaves the gate open.
